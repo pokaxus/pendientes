@@ -5,6 +5,8 @@ import { createItem, deleteItem, hasRoom, updateItem } from '../lib/rules.js';
 import { formatDate, fromDateInput, toDateInput } from '../lib/format.js';
 import Modal from './Modal.jsx';
 import Cover from './Cover.jsx';
+import MediaSearch from './MediaSearch.jsx';
+import { fetchDetails, SOURCE_LABEL } from '../lib/media.js';
 
 const str = (v) => (v == null ? '' : String(v));
 
@@ -13,6 +15,8 @@ function initialState(item, category) {
   for (const f of DETAIL_FIELDS[category]) details[f.key] = str(item?.details?.[f.key]);
   return {
     title: item?.title ?? '',
+    source: item?.source ?? null,
+    externalId: item?.externalId ?? null,
     season: str(item?.season ?? 1),
     year: str(item?.year),
     coverUrl: item?.coverUrl ?? '',
@@ -34,9 +38,53 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
   const [f, setF] = useState(() => initialState(item, category));
   const [level, setLevel] = useState(defaultLevel ?? (room2 ? 2 : 3));
 
+  const [busy, setBusy] = useState(false);
+  const [fetchError, setFetchError] = useState('');
+  const [showSearch, setShowSearch] = useState(mode === 'add');
+  const [fetchedSeason, setFetchedSeason] = useState(str(item?.season ?? ''));
+
   const set = (key) => (e) => setF((s) => ({ ...s, [key]: e.target.value }));
   const setDetail = (key) => (e) =>
     setF((s) => ({ ...s, details: { ...s.details, [key]: e.target.value } }));
+
+  // Rellena el formulario con los datos automáticos (los campos siguen siendo editables)
+  async function loadDetails(result, season) {
+    setBusy(true);
+    setFetchError('');
+    try {
+      const d = await fetchDetails(category, result, season);
+      if (d.season) setFetchedSeason(str(d.season));
+      setF((s) => {
+        const details = { ...s.details };
+        for (const [k, v] of Object.entries(d.details || {})) {
+          if (k in details && v != null && v !== '') details[k] = str(v);
+        }
+        return {
+          ...s,
+          title: d.title || s.title,
+          source: d.source,
+          externalId: d.externalId,
+          season: d.season ? str(d.season) : s.season,
+          year: d.year ? str(d.year) : s.year,
+          coverUrl: d.coverUrl || s.coverUrl,
+          details,
+        };
+      });
+      return true;
+    } catch (e) {
+      setFetchError(e.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // En series de TMDB, al cambiar de temporada se traen sus episodios y su portada
+  function onSeasonBlur() {
+    if (category !== 'series' || f.source !== 'tmdb' || !f.externalId) return;
+    if (f.season === fetchedSeason) return;
+    loadDetails({ externalId: f.externalId }, f.season);
+  }
 
   function submit(e) {
     e.preventDefault();
@@ -46,6 +94,8 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
       year: f.year,
       coverUrl: f.coverUrl,
       details: f.details,
+      source: f.source,
+      externalId: f.externalId,
     };
     let ok;
     if (mode === 'add') {
@@ -84,6 +134,32 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
   return (
     <Modal title={title} onClose={onClose} wide>
       <form className="form" onSubmit={submit}>
+        {showSearch ? (
+          <MediaSearch
+            category={category}
+            initialQuery={item?.title ?? ''}
+            busy={busy}
+            onPick={(r) => loadDetails(r, category === 'series' ? f.season : undefined)}
+          />
+        ) : (
+          <button type="button" className="link-btn align-start" onClick={() => setShowSearch(true)}>
+            🔎 Buscar datos automáticos
+          </button>
+        )}
+        {busy && <p className="muted small">Cargando datos…</p>}
+        {fetchError && <p className="error-text small">{fetchError}</p>}
+        {f.source && (
+          <p className="muted small source-line">
+            Datos de {SOURCE_LABEL[f.source] ?? f.source}
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => setF((s) => ({ ...s, source: null, externalId: null }))}
+            >
+              desvincular
+            </button>
+          </p>
+        )}
         <div className="form-layout">
           <div className="form-cover">
             <Cover item={preview} />
@@ -105,7 +181,7 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
               {category === 'series' && (
                 <label className="field">
                   <span>Temporada</span>
-                  <input type="number" min="1" value={f.season} onChange={set('season')} />
+                  <input type="number" min="1" value={f.season} onChange={set('season')} onBlur={onSeasonBlur} />
                 </label>
               )}
               <label className="field">

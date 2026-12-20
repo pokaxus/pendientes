@@ -270,6 +270,8 @@ export function updateItem(items, id, patch) {
   if ('year' in patch) updated.year = cleanNumber(patch.year);
   if ('coverUrl' in patch) updated.coverUrl = cleanText(patch.coverUrl);
   if ('details' in patch) updated.details = cleanDetails(item.category, patch.details);
+  if ('source' in patch) updated.source = patch.source || null;
+  if ('externalId' in patch) updated.externalId = patch.externalId || null;
   if ('notes' in patch) updated.notes = cleanText(patch.notes);
   if ('reason' in patch) {
     updated.reason = cleanText(patch.reason);

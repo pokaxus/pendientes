@@ -8,6 +8,8 @@ import Summary from './components/Summary.jsx';
 import History from './components/History.jsx';
 import ItemForm from './components/ItemForm.jsx';
 import { CompleteDialog, AbandonDialog, PromoteDialog } from './components/ActionDialogs.jsx';
+import AccountDialog from './components/AccountDialog.jsx';
+import { useSession } from './lib/supabase.js';
 
 // Rutas con hash: #/ (resumen), #/c/<categoría>, #/historial
 function parseHash() {
@@ -18,7 +20,8 @@ function parseHash() {
 }
 
 export default function App() {
-  const { items, apply } = useItems();
+  const { items, apply, getItems } = useItems();
+  const session = useSession();
   const [route, setRoute] = useState(parseHash);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);
@@ -56,7 +59,10 @@ export default function App() {
   );
 
   const close = useCallback(() => setModal(null), []);
-  const ctx = useMemo(() => ({ items, act, open: setModal, notify }), [items, act, notify]);
+  const ctx = useMemo(
+    () => ({ items, getItems, act, open: setModal, notify }),
+    [items, getItems, act, notify],
+  );
 
   const item = modal?.id ? items.find((i) => i.id === modal.id) : null;
 
@@ -68,6 +74,15 @@ export default function App() {
           <a href="#/" className={route.view !== 'historial' ? 'active' : ''}>Tablero</a>
           <a href="#/historial" className={route.view === 'historial' ? 'active' : ''}>Historial</a>
         </nav>
+        <button
+          type="button"
+          className={`account-btn${session ? ' signed-in' : ''}`}
+          onClick={() => setModal({ type: 'account' })}
+          title={session ? session.user.email : 'Cuenta'}
+          aria-label="Cuenta"
+        >
+          {session ? session.user.email[0].toUpperCase() : '👤'}
+        </button>
       </header>
 
       {route.view !== 'historial' && (
@@ -94,6 +109,7 @@ export default function App() {
       {modal?.type === 'complete' && item && <CompleteDialog item={item} onClose={close} />}
       {modal?.type === 'abandon' && item && <AbandonDialog item={item} onClose={close} />}
       {modal?.type === 'promote' && <PromoteDialog category={modal.category} onClose={close} />}
+      {modal?.type === 'account' && <AccountDialog session={session} onClose={close} />}
 
       {toast && (
         <div key={toast.key} className={`toast toast-${toast.kind}`} role="status">

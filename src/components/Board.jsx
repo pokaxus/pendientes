@@ -41,7 +41,7 @@ export default function Board({ category }) {
         <LevelHeader level={1} count={l1.length} />
         <div className="grid grid-l1">
           {l1.map((i) => <ItemCard key={i.id} item={i} size="l" />)}
-          {Array.from({ length: CAPACITY[1] - l1.length }, (_, k) => (
+          {Array.from({ length: Math.max(0, CAPACITY[1] - l1.length) }, (_, k) => (
             <button
               key={`e${k}`}
               type="button"
@@ -59,7 +59,7 @@ export default function Board({ category }) {
         <LevelHeader level={2} count={l2.length} />
         <div className="grid grid-l2">
           {l2.map((i) => <ItemCard key={i.id} item={i} />)}
-          {Array.from({ length: CAPACITY[2] - l2.length }, (_, k) => (
+          {Array.from({ length: Math.max(0, CAPACITY[2] - l2.length) }, (_, k) => (
             <button key={`e${k}`} type="button" className="slot" onClick={() => open({ type: 'add', category, level: 2 })}>
               + Añadir
             </button>

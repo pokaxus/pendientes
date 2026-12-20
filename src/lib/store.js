@@ -41,5 +41,7 @@ export function useItems() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  return { items, apply };
+  const getItems = useCallback(() => ref.current, []);
+
+  return { items, apply, getItems };
 }

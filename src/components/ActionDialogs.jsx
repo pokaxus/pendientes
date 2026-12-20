@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { abandonItem, canContinueSeries, completeItem, inLevel, moveItem } from '../lib/rules.js';
+import {
+  abandonItem,
+  canContinueSeries,
+  completeItem,
+  inLevel,
+  moveItem,
+  seriesKey,
+  updateItem,
+} from '../lib/rules.js';
+import { fetchDetails } from '../lib/media.js';
 import { displayTitle, itemMeta } from '../lib/format.js';
 import Modal from './Modal.jsx';
 import Cover from './Cover.jsx';
 
 export function CompleteDialog({ item, onClose }) {
-  const { act } = useApp();
+  const { act, getItems } = useApp();
   const [rating, setRating] = useState('');
   const [notes, setNotes] = useState('');
   const canContinue = canContinueSeries(item);
@@ -18,7 +27,30 @@ export function CompleteDialog({ item, onClose }) {
     const msg = continueSeries && canContinue
       ? `Temporada ${item.season || 1} completada · la ${nextSeason} ocupa su hueco`
       : 'Completada 🎉';
-    if (act((list) => completeItem(list, item.id, { rating, notes, continueSeries }), msg)) onClose();
+    if (!act((list) => completeItem(list, item.id, { rating, notes, continueSeries }), msg)) return;
+    onClose();
+    if (continueSeries && canContinue && item.source === 'tmdb') refreshNextSeason();
+  }
+
+  // Trae de TMDB los episodios y la portada de la temporada nueva, sin bloquear
+  function refreshNextSeason() {
+    const key = seriesKey(item);
+    const next = getItems().find(
+      (i) => i.status === 'pendiente' && i.level === 1 && i.season === nextSeason && seriesKey(i) === key,
+    );
+    if (!next) return;
+    fetchDetails('series', next, nextSeason)
+      .then((d) => {
+        const fresh = Object.fromEntries(Object.entries(d.details || {}).filter(([, v]) => v != null));
+        act((list) =>
+          updateItem(list, next.id, {
+            coverUrl: d.coverUrl || next.coverUrl,
+            year: d.year ?? next.year,
+            details: { ...next.details, ...fresh },
+          }),
+        );
+      })
+      .catch(() => {});
   }
 
   return (

@@ -28,7 +28,7 @@ export default function Summary() {
             </div>
             <div className="grid grid-l1">
               {l1.map((i) => <ItemCard key={i.id} item={i} size="l" />)}
-              {Array.from({ length: CAPACITY[1] - l1.length }, (_, k) => (
+              {Array.from({ length: Math.max(0, CAPACITY[1] - l1.length) }, (_, k) => (
                 <a key={`e${k}`} className="slot" href={`#/c/${c.id}`}>Hueco libre</a>
               ))}
             </div>

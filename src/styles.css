@@ -212,6 +212,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pick-list button:hover { border-color: var(--accent); }
 .pick-list button > span { display: flex; flex-direction: column; }
 
+/* ---------- Cuenta y búsqueda ---------- */
+.account-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2);
+  cursor: pointer; display: grid; place-items: center; font-weight: 700; flex: none;
+}
+.account-btn.signed-in { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.media-search { display: flex; flex-direction: column; gap: 0.5rem; }
+.search-row { display: flex; gap: 0.5rem; }
+.search-row input {
+  flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem;
+}
+.search-results { max-height: 300px; overflow: auto; }
+.pick-list button:disabled { opacity: 0.5; cursor: wait; }
+.error-text { color: var(--bad); margin: 0; }
+.source-line { margin: 0; display: flex; gap: 0.5rem; align-items: baseline; }
+.align-start { align-self: flex-start; }
+
 /* ---------- Avisos ---------- */
 .toast {
   position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom)); transform: translateX(-50%);
