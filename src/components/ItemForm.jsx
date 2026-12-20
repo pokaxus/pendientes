@@ -9,7 +9,7 @@ import MediaSearch from './MediaSearch.jsx';
 import { ActionButtons, useItemActions } from './ItemCard.jsx';
 import { fetchDetails, SOURCE_LABEL } from '../lib/media.js';
 
-const str = (v) => (v == null ? '' : String(v));
+const str = (v) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
 
 function initialState(item, category) {
   const details = {};
@@ -58,7 +58,7 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
       setF((s) => {
         const details = { ...s.details };
         for (const [k, v] of Object.entries(d.details || {})) {
-          if (k in details && v != null && v !== '') details[k] = str(v);
+          if (k in details && v != null && str(v) !== '') details[k] = str(v);
         }
         return {
           ...s,
@@ -192,14 +192,16 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
                 <input type="number" min="0" value={f.year} onChange={set('year')} />
               </label>
               {DETAIL_FIELDS[category].map((d) => (
-                <label key={d.key} className={`field${d.type === 'text' ? ' field-grow' : ''}`}>
+                <label key={d.key} className={`field${d.type !== 'number' ? ' field-grow' : ''}`}>
                   <span>{d.label}</span>
                   <input
                     type={d.type === 'number' ? 'number' : 'text'}
                     min="0"
+                    max={d.max}
                     step="any"
                     value={f.details[d.key]}
                     onChange={setDetail(d.key)}
+                    placeholder={d.type === 'list' ? 'Drama, Ciencia ficción…' : undefined}
                   />
                 </label>
               ))}

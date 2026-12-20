@@ -21,17 +21,30 @@ export const STATUS_LABEL = {
   abandonada: 'Abandonada',
 };
 
+// Nota media del público (0-10, un decimal) y géneros (lista de textos)
+const SCORE = { key: 'score', label: 'Nota media (0-10)', type: 'number', max: 10, decimals: 1 };
+const GENRES = { key: 'genres', label: 'Géneros (separados por comas)', type: 'list' };
+
 // Campos editables específicos de cada categoría (además de título, año y portada)
 export const DETAIL_FIELDS = {
-  peliculas: [{ key: 'durationMin', label: 'Duración (min)', type: 'number' }],
+  peliculas: [{ key: 'durationMin', label: 'Duración (min)', type: 'number' }, SCORE, GENRES],
   series: [
     { key: 'totalSeasons', label: 'Temporadas totales', type: 'number' },
     { key: 'episodes', label: 'Episodios de la temporada', type: 'number' },
     { key: 'episodeMin', label: 'Duración del episodio (min)', type: 'number' },
+    SCORE,
+    GENRES,
   ],
   videojuegos: [{ key: 'hoursToBeat', label: 'Horas para completarlo', type: 'number' }],
   libros: [
     { key: 'author', label: 'Autor', type: 'text' },
     { key: 'pages', label: 'Páginas', type: 'number' },
+    SCORE,
+    GENRES,
   ],
 };
+
+// Categorías que guardan géneros y nota media
+export const HAS_GENRES = new Set(
+  Object.keys(DETAIL_FIELDS).filter((c) => DETAIL_FIELDS[c].some((f) => f.key === 'genres')),
+);

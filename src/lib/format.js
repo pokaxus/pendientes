@@ -30,6 +30,7 @@ export function itemMeta(item) {
       break;
   }
   if (item.year) parts.push(String(item.year));
+  if (d.score != null) parts.push(`★ ${d.score.toLocaleString('es-ES')}`);
   return parts.join(' · ');
 }
 

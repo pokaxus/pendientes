@@ -25,6 +25,7 @@ async function getJson(url, init = {}) {
 }
 
 const yearOf = (date) => (date ? Number(String(date).slice(0, 4)) || null : null);
+const round1 = (n) => Math.round(n * 10) / 10;
 const requireEnv = (env, key) => {
   if (!env[key]) throw new ProviderError(`Falta configurar ${key} en la función`, 500);
   return env[key];
@@ -34,6 +35,19 @@ const requireEnv = (env, key) => {
 
 const TMDB_IMG = 'https://image.tmdb.org/t/p/w780';
 const tmdbImg = (path) => (path ? TMDB_IMG + path : '');
+
+// TMDB devuelve algunos géneros de series sin traducir
+const TV_GENRES_ES = {
+  'Action & Adventure': 'Acción y aventura',
+  'Sci-Fi & Fantasy': 'Ciencia ficción y fantasía',
+  'War & Politics': 'Bélica y política',
+  Kids: 'Infantil',
+  News: 'Noticias',
+  Soap: 'Telenovela',
+  Talk: 'Entrevistas',
+};
+const tmdbGenres = (genres) => (genres || []).map((g) => TV_GENRES_ES[g.name] || g.name).filter(Boolean);
+const tmdbScore = (x) => (x.vote_count > 0 && x.vote_average ? round1(x.vote_average) : null);
 
 function tmdb(env, path, params = {}) {
   const token = requireEnv(env, 'TMDB_TOKEN');
@@ -67,7 +81,7 @@ async function movieDetails(env, id) {
     title: m.title,
     year: yearOf(m.release_date),
     coverUrl: tmdbImg(m.poster_path),
-    details: { durationMin: m.runtime || null },
+    details: { durationMin: m.runtime || null, score: tmdbScore(m), genres: tmdbGenres(m.genres) },
   };
 }
 
@@ -106,6 +120,8 @@ async function seriesDetails(env, id, seasonNumber) {
       totalSeasons: tv.number_of_seasons || null,
       episodes: season?.episodes?.length || summary?.episode_count || null,
       episodeMin: avg || tv.episode_run_time?.[0] || null,
+      score: tmdbScore(tv),
+      genres: tmdbGenres(tv.genres),
     },
   };
 }
@@ -176,6 +192,56 @@ async function gameDetails(env, id) {
 
 // ---------- Libros: Open Library, con Google Books de respaldo ----------
 
+// Las materias de Open Library y las categorías de Google Books son muchas y en inglés:
+// se traducen a un conjunto corto de géneros en español
+const BOOK_GENRES = [
+  [/^science fiction|fiction, science fiction|ciencia ficci/, 'Ciencia ficción'],
+  [/^fantasy|fiction, fantasy|novela fant[aá]stica|^fantas[ií]a/, 'Fantasía'],
+  [/dystopia|distop/, 'Distopía'],
+  [/magic realism|realismo m[aá]gico/, 'Realismo mágico'],
+  [/^horror|fiction, horror|ghost stories|^terror/, 'Terror'],
+  [/^thriller|fiction, thrillers|^suspense/, 'Thriller'],
+  [/detective and mystery|^mystery fiction|fiction, mystery|^detective|crime fiction|novela polic/, 'Policíaca'],
+  [/^romance fiction|fiction, romance|^love stories|novela rom[aá]ntica/, 'Romántica'],
+  [/historical fiction|fiction, historical|novela hist[oó]rica/, 'Novela histórica'],
+  [/^adventure|fiction, action & adventure|^aventuras?$/, 'Aventura'],
+  [/^humou?r|^satire|^humor[ií]stic/, 'Humor'],
+  [/^graphic novels$|^manga$|^c[oó]mics?$|^novela gr[aá]fica/, 'Cómic'],
+  [/^poetry|^poes[ií]a/, 'Poesía'],
+  [/^drama$|^teatro/, 'Teatro'],
+  [/^biography|^autobiograph|^memoirs?$|^biograf/, 'Biografía'],
+  [/^history$|^historia$|^world history/, 'Historia'],
+  [/^philosophy|^filosof/, 'Filosofía'],
+  [/^science$|^science \/|^ciencia$|^physics|^astronomy|^biology/, 'Ciencia'],
+  [/^psychology$|^psicolog/, 'Psicología'],
+  [/^self-help|^autoayuda/, 'Autoayuda'],
+  [/^essays?$|^ensayos?$/, 'Ensayo'],
+  [/^young adult fiction|^juvenile fiction|^novela juvenil/, 'Juvenil'],
+  [/^children's (fiction|stories)|^literatura infantil/, 'Infantil'],
+];
+
+export function bookGenres(subjects) {
+  const list = (subjects || []).slice(0, 80).map((x) => String(x).toLowerCase());
+  const found = BOOK_GENRES.filter(([re]) => list.some((x) => re.test(x))).map(([, g]) => g);
+  if (!found.length && list.some((x) => /^fiction|^novela|^ficci[oó]n|^narrativa/.test(x))) found.push('Narrativa');
+  return found.slice(0, 4);
+}
+
+// Materias y valoraciones de una obra de Open Library
+async function openLibraryWork(key) {
+  if (!/^\/works\/OL\d+W$/.test(key || '')) return {};
+  const headers = { 'User-Agent': USER_AGENT };
+  const [work, ratings] = await Promise.all([
+    getJson(`https://openlibrary.org${key}.json`, { headers }).catch(() => ({})),
+    getJson(`https://openlibrary.org${key}/ratings.json`, { headers }).catch(() => ({})),
+  ]);
+  const r = ratings.summary || {};
+  return {
+    genres: bookGenres(work.subjects),
+    score: r.count > 0 && r.average ? round1(r.average * 2) : null, // de 1-5 a 0-10
+  };
+}
+
 async function openLibrarySearch(query) {
   const url = new URL('https://openlibrary.org/search.json');
   url.searchParams.set('q', query);
@@ -216,7 +282,12 @@ async function googleBooksSearch(env, q, max = 12) {
       year: yearOf(v.publishedDate),
       coverUrl: googleCover(v.imageLinks),
       subtitle: author,
-      details: { author, pages: v.pageCount || null },
+      details: {
+        author,
+        pages: v.pageCount || null,
+        score: v.ratingsCount > 0 && v.averageRating ? round1(v.averageRating * 2) : null,
+        genres: bookGenres(v.categories),
+      },
     };
   });
 }
@@ -232,13 +303,20 @@ async function searchBooks(env, query) {
   return googleBooksSearch(env, query);
 }
 
-// Completa con Google Books la portada o las páginas que falten
+// Completa géneros y nota con la obra de Open Library, y lo que falte con Google Books
 async function bookDetails(env, book) {
   if (!book?.title) throw new ProviderError('Faltan los datos del libro', 400);
   const result = { ...book, details: { ...book.details } };
   delete result.subtitle;
   delete result.isbn;
-  if (result.coverUrl && result.details.pages) return result;
+  const d = result.details;
+  if (book.source === 'openlibrary') {
+    const work = await openLibraryWork(book.externalId);
+    if (!d.genres?.length) d.genres = work.genres || [];
+    d.score ??= work.score ?? null;
+  }
+  const complete = () => result.coverUrl && d.pages && d.genres?.length;
+  if (complete() && d.score != null) return result;
   const queries = [];
   for (const isbn of book.isbn || []) queries.push(`isbn:${isbn}`);
   const author = book.details?.author?.split(',')[0];
@@ -252,9 +330,11 @@ async function bookDetails(env, book) {
     }
     if (!match) continue;
     result.coverUrl ||= match.coverUrl;
-    result.details.pages ||= match.details.pages;
+    d.pages ||= match.details.pages;
+    if (!d.genres?.length) d.genres = match.details.genres;
+    d.score ??= match.details.score;
     result.year ||= match.year;
-    if (result.coverUrl && result.details.pages) break;
+    if (complete()) break;
   }
   return result;
 }

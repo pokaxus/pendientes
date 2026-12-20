@@ -58,12 +58,34 @@ function cleanNumber(value) {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+// Lista de textos: acepta un array o un texto separado por comas; sin vacíos ni repetidos
+export function cleanList(value) {
+  const parts = Array.isArray(value) ? value : String(value ?? '').split(',');
+  const seen = new Set();
+  const out = [];
+  for (const p of parts) {
+    const t = String(p ?? '').trim().replace(/\s+/g, ' ');
+    const key = normalizeTitle(t);
+    if (!t || seen.has(key)) continue;
+    seen.add(key);
+    out.push(t.charAt(0).toUpperCase() + t.slice(1));
+  }
+  return out.slice(0, 10);
+}
+
+function cleanField(f, v) {
+  if (f.type === 'text') return String(v ?? '').trim();
+  if (f.type === 'list') return cleanList(v);
+  let n = cleanNumber(v);
+  if (n == null) return null;
+  if (f.max != null) n = Math.min(n, f.max);
+  if (f.decimals != null) n = Math.round(n * 10 ** f.decimals) / 10 ** f.decimals;
+  return n;
+}
+
 export function cleanDetails(category, details = {}) {
   const out = {};
-  for (const f of DETAIL_FIELDS[category]) {
-    const v = details[f.key];
-    out[f.key] = f.type === 'text' ? String(v ?? '').trim() : cleanNumber(v);
-  }
+  for (const f of DETAIL_FIELDS[category]) out[f.key] = cleanField(f, details?.[f.key]);
   return out;
 }
 

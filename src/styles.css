@@ -159,6 +159,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .history-row:hover { border-color: var(--accent); }
 .history-main { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
+.history-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+.history-summary p { margin: 0.25rem 0; }
+.btn-small { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.genre-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.15rem 0; }
+.chip {
+  font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text);
+}
 .badge {
   font-size: 0.75rem; padding: 0.2rem 0.55rem; border-radius: 999px; white-space: nowrap;
   border: 1px solid currentColor;

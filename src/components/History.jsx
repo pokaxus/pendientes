@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { CATEGORIES, CATEGORY_BY_ID, LEVELS, STATUS_LABEL } from '../lib/constants.js';
-import { normalizeTitle, validateImport } from '../lib/rules.js';
+import { CATEGORIES, CATEGORY_BY_ID, HAS_GENRES, LEVELS, STATUS_LABEL } from '../lib/constants.js';
+import { normalizeTitle, updateItem, validateImport } from '../lib/rules.js';
+import { fetchDetails } from '../lib/media.js';
 import { formatDate, itemMeta } from '../lib/format.js';
 import Cover from './Cover.jsx';
 
@@ -13,6 +14,10 @@ const SORTS = {
   'fecha-asc': { label: 'Fecha de inclusión (antiguas)', fn: (a, b) => a.addedAt.localeCompare(b.addedAt) },
   'alfa-asc': { label: 'Alfabético (A-Z)', fn: (a, b) => collator.compare(a.title, b.title) || (a.season || 0) - (b.season || 0) },
   'alfa-desc': { label: 'Alfabético (Z-A)', fn: (a, b) => collator.compare(b.title, a.title) || (b.season || 0) - (a.season || 0) },
+  'nota-desc': {
+    label: 'Nota media (mayor primero)',
+    fn: (a, b) => (b.details?.score ?? -1) - (a.details?.score ?? -1) || collator.compare(a.title, b.title),
+  },
   estado: {
     label: 'Estado',
     fn: (a, b) =>
@@ -21,6 +26,13 @@ const SORTS = {
       collator.compare(a.title, b.title),
   },
 };
+
+const MIN_SCORES = [5, 6, 7, 7.5, 8, 8.5, 9];
+const genresOf = (item) => (Array.isArray(item.details?.genres) ? item.details.genres : []);
+
+// Entradas vinculadas a un servicio a las que aún les faltan géneros y nota
+const needsGenres = (i) =>
+  HAS_GENRES.has(i.category) && i.source && !genresOf(i).length && i.details?.score == null;
 
 function statusText(item) {
   if (item.status === 'pendiente') return `Pendiente · ${LEVELS[item.level]?.name ?? ''}`;
@@ -36,6 +48,9 @@ export default function History() {
   const [status, setStatus] = useState('todos');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('fecha-desc');
+  const [genre, setGenre] = useState('');
+  const [minScore, setMinScore] = useState('');
+  const [filling, setFilling] = useState(null); // { done, total } mientras se completan datos
   const fileRef = useRef(null);
 
   const list = useMemo(() => {
@@ -44,8 +59,55 @@ export default function History() {
       .filter((i) => category === 'todas' || i.category === category)
       .filter((i) => status === 'todos' || i.status === status)
       .filter((i) => !q || normalizeTitle(`${i.title} ${i.details?.author ?? ''}`).includes(q))
+      .filter((i) => !genre || genresOf(i).some((g) => normalizeTitle(g) === genre))
+      .filter((i) => !minScore || (i.details?.score ?? -1) >= Number(minScore))
       .sort(SORTS[sort].fn);
-  }, [items, category, status, query, sort]);
+  }, [items, category, status, query, sort, genre, minScore]);
+
+  // Géneros presentes en la categoría elegida (o en todas)
+  const genreOptions = useMemo(() => {
+    const map = new Map();
+    for (const i of items) {
+      if (category !== 'todas' && i.category !== category) continue;
+      for (const g of genresOf(i)) if (!map.has(normalizeTitle(g))) map.set(normalizeTitle(g), g);
+    }
+    return [...map].sort((a, b) => collator.compare(a[1], b[1]));
+  }, [items, category]);
+
+  const pendingFill = items.filter(needsGenres);
+
+  // Trae géneros y nota de las entradas ya vinculadas a TMDB, Open Library o Google Books
+  async function fillGenres() {
+    const todo = pendingFill;
+    const found = new Map();
+    let failed = 0;
+    let lastError = '';
+    setFilling({ done: 0, total: todo.length });
+    for (const [n, i] of todo.entries()) {
+      try {
+        const d = await fetchDetails(i.category, { ...i, isbn: [] }, i.season);
+        found.set(i.id, { genres: d.details?.genres ?? [], score: d.details?.score ?? null });
+      } catch (e) {
+        failed++;
+        lastError = e.message;
+        if (/sesi[oó]n|Configura/.test(e.message)) break;
+      }
+      setFilling({ done: n + 1, total: todo.length });
+    }
+    setFilling(null);
+    if (found.size) {
+      act((list) => {
+        let out = list;
+        for (const [id, extra] of found) {
+          const cur = out.find((x) => x.id === id);
+          if (!cur) continue;
+          out = updateItem(out, id, { details: { ...cur.details, ...extra } });
+        }
+        return out;
+      }, `Datos completados en ${found.size} ${found.size === 1 ? 'entrada' : 'entradas'}`);
+    }
+    if (failed) notify(`No se pudieron completar ${failed}: ${lastError}`, 'error');
+  }
 
   function exportJson() {
     const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), items }, null, 2)], {
@@ -101,7 +163,14 @@ export default function History() {
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Buscar"
         />
-        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Categoría">
+        <select
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setGenre('');
+          }}
+          aria-label="Categoría"
+        >
           <option value="todas">Todas las categorías</option>
           {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
@@ -109,12 +178,31 @@ export default function History() {
           <option value="todos">Todos los estados</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
+        <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="Género">
+          <option value="">Todos los géneros</option>
+          {genreOptions.map(([k, g]) => <option key={k} value={k}>{g}</option>)}
+        </select>
+        <select value={minScore} onChange={(e) => setMinScore(e.target.value)} aria-label="Nota media mínima">
+          <option value="">Cualquier nota media</option>
+          {MIN_SCORES.map((n) => (
+            <option key={n} value={n}>Nota media ≥ {n.toLocaleString('es-ES')}</option>
+          ))}
+        </select>
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">
           {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
         </select>
       </div>
 
-      <p className="muted small">{list.length} de {items.length} entradas</p>
+      <div className="history-summary">
+        <p className="muted small">{list.length} de {items.length} entradas</p>
+        {(pendingFill.length > 0 || filling) && (
+          <button type="button" className="btn btn-small" onClick={fillGenres} disabled={!!filling}>
+            {filling
+              ? `Completando… ${filling.done}/${filling.total}`
+              : `Completar géneros y nota media (${pendingFill.length})`}
+          </button>
+        )}
+      </div>
 
       {list.length ? (
         <ul className="history-list">
@@ -131,6 +219,11 @@ export default function History() {
                     {CATEGORY_BY_ID[i.category].icon} {CATEGORY_BY_ID[i.category].label}
                     {itemMeta(i) && ` · ${itemMeta(i)}`}
                   </span>
+                  {genresOf(i).length > 0 && (
+                    <span className="genre-chips">
+                      {genresOf(i).map((g) => <span key={g} className="chip">{g}</span>)}
+                    </span>
+                  )}
                   <span className="muted small">Añadida el {formatDate(i.addedAt)}</span>
                 </span>
                 <span className={`badge badge-${i.status}`}>{statusText(i)}</span>
