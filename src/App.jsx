@@ -11,6 +11,16 @@ import ItemForm from './components/ItemForm.jsx';
 import { CompleteDialog, AbandonDialog, PromoteDialog } from './components/ActionDialogs.jsx';
 import AccountDialog from './components/AccountDialog.jsx';
 import { useSession } from './lib/supabase.js';
+import { useSync } from './lib/sync.js';
+
+const SYNC_LABEL = {
+  local: 'Solo en este dispositivo',
+  'signed-out': 'Sin sesión: solo en este dispositivo',
+  syncing: 'Sincronizando…',
+  ok: 'Sincronizado',
+  offline: 'Sin conexión: se subirá al volver',
+  error: 'Error al sincronizar',
+};
 
 // Rutas con hash: #/ (resumen), #/c/<categoría>, #/historial
 function parseHash() {
@@ -24,6 +34,7 @@ function parseHash() {
 export default function App() {
   const { items, apply, getItems } = useItems();
   const session = useSession();
+  const sync = useSync(session);
   const [route, setRoute] = useState(parseHash);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);
@@ -81,10 +92,11 @@ export default function App() {
           type="button"
           className={`account-btn${session ? ' signed-in' : ''}`}
           onClick={() => setModal({ type: 'account' })}
-          title={session ? session.user.email : 'Cuenta'}
+          title={session ? `${session.user.email} · ${SYNC_LABEL[sync.state]}` : 'Cuenta'}
           aria-label="Cuenta"
         >
           {session ? session.user.email[0].toUpperCase() : '👤'}
+          {session && <span className={`sync-dot sync-${sync.state}`} aria-hidden="true" />}
         </button>
       </header>
 
@@ -113,7 +125,23 @@ export default function App() {
       {modal?.type === 'complete' && item && <CompleteDialog item={item} onClose={close} />}
       {modal?.type === 'abandon' && item && <AbandonDialog item={item} onClose={close} />}
       {modal?.type === 'promote' && <PromoteDialog category={modal.category} onClose={close} />}
-      {modal?.type === 'account' && <AccountDialog session={session} onClose={close} />}
+      {modal?.type === 'account' && (
+        <AccountDialog session={session} onClose={close}>
+          <div className="sync-box">
+            <p>
+              <span className={`sync-dot sync-${sync.state}`} aria-hidden="true" /> {SYNC_LABEL[sync.state]}
+              {sync.state === 'ok' && sync.at && (
+                <span className="muted small"> · {sync.at.toLocaleTimeString('es-ES')}</span>
+              )}
+            </p>
+            {sync.pending > 0 && <p className="muted small">{sync.pending} cambios pendientes de subir</p>}
+            {sync.error && <p className="error-text small">{sync.error}</p>}
+            <button type="button" className="btn" onClick={sync.syncNow} disabled={sync.state === 'syncing'}>
+              Sincronizar ahora
+            </button>
+          </div>
+        </AccountDialog>
+      )}
 
       {toast && (
         <div key={toast.key} className={`toast toast-${toast.kind}`} role="status">

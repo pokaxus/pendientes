@@ -217,7 +217,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2);
   cursor: pointer; display: grid; place-items: center; font-weight: 700; flex: none;
 }
-.account-btn.signed-in { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.account-btn.signed-in { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); position: relative; }
+.account-btn .sync-dot { position: absolute; right: -2px; bottom: -2px; border: 2px solid var(--bg); }
+.sync-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.sync-ok { background: var(--good); }
+.sync-syncing { background: var(--accent); animation: pulse 1s infinite alternate; }
+.sync-offline { background: var(--warn); }
+.sync-error { background: var(--bad); }
+@keyframes pulse { to { opacity: 0.35; } }
+.sync-box { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; padding: 0.75rem; background: var(--surface-2); border-radius: var(--radius); }
+.sync-box p { margin: 0; }
 .media-search { display: flex; flex-direction: column; gap: 0.5rem; }
 .search-row { display: flex; gap: 0.5rem; }
 .search-row input {

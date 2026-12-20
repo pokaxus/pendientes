@@ -4,4 +4,6 @@ dist/
 .env.*
 !.env.example
 *.log
+supabase/.temp/
+dev-dist/
 .DS_Store

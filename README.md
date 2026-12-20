@@ -27,7 +27,17 @@ npm run build
 
 ## Fases
 
-- [x] 1. Niveles e historial con datos manuales (guardado en el navegador)
-- [ ] 2. Portadas y datos automáticos (TMDB, IGDB, Open Library / Google Books)
-- [ ] 3. Impresión (hoja A4 de portadas 6×9 cm y tablero imprimible)
-- [ ] 4. PWA instalable y sincronización con Supabase
+- [x] 1. Niveles e historial con datos manuales
+- [x] 2. Portadas y datos automáticos (TMDB, IGDB, Open Library / Google Books) mediante una Edge Function de Supabase
+- [x] 3. Impresión (hoja A4 de portadas 6×9 cm y tablero imprimible)
+- [x] 4. PWA instalable y sincronización con Supabase
+
+La puesta en marcha (cuentas y claves) está en [CONFIGURACION.md](CONFIGURACION.md).
+
+## Arquitectura
+
+- `src/lib/rules.js`: reglas del tablero (funciones puras, con tests).
+- `src/lib/store.js`: datos en `localStorage`; anota qué falta por subir.
+- `src/lib/sync.js`: sincronización con la tabla `items` de Supabase (gana el cambio más reciente) y avisos en tiempo real.
+- `supabase/functions/media`: Edge Function que guarda las claves secretas y consulta las APIs.
+- `supabase/schema.sql`: tabla y políticas de seguridad (RLS).
