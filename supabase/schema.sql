@@ -11,6 +11,11 @@ create table if not exists public.items (
 
 create index if not exists items_user_id_idx on public.items (user_id);
 
+-- Permisos explícitos: solo los usuarios con sesión iniciada usan la tabla.
+-- Así funciona aunque el proyecto no dé acceso automático a las tablas nuevas.
+revoke all on public.items from anon, authenticated;
+grant select, insert, update on public.items to authenticated;
+
 -- Cada usuario solo ve y modifica sus propias entradas
 alter table public.items enable row level security;
 
