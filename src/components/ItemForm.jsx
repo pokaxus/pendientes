@@ -6,6 +6,8 @@ import { formatDate, fromDateInput, toDateInput } from '../lib/format.js';
 import Modal from './Modal.jsx';
 import Cover from './Cover.jsx';
 import MediaSearch from './MediaSearch.jsx';
+import AiHelper from './AiHelper.jsx';
+import { supportsAi } from '../lib/aiPrompt.js';
 import { ActionButtons, useItemActions } from './ItemCard.jsx';
 import { fetchDetails, SOURCE_LABEL } from '../lib/media.js';
 
@@ -284,6 +286,14 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
                 <textarea rows="4" value={f.details[d.key]} onChange={setDetail(d.key)} />
               </label>
             ))}
+
+            {supportsAi(category) && (
+              <AiHelper
+                category={category}
+                form={f}
+                onApply={(values) => setF((s) => ({ ...s, details: { ...s.details, ...values } }))}
+              />
+            )}
 
             {scaleFields.length > 0 && (
               <fieldset className="field scales">

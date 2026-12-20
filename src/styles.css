@@ -578,3 +578,19 @@ a.cork-label:hover { transform: rotate(0deg) scale(1.03); }
 .option-chip:hover { border-color: var(--accent); }
 .option-chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .option-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Ayuda con IA externa ---------- */
+.ai-helper {
+  display: flex; flex-direction: column; gap: 0.5rem; padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--border); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.ai-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ai-import { display: flex; flex-direction: column; gap: 0.5rem; }
+.ai-import textarea, .ai-prompt {
+  width: 100%; font: 0.85rem/1.4 ui-monospace, Consolas, monospace; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; resize: vertical;
+}
+.ai-msg { margin: 0; }
+.ai-msg-ok { color: var(--good); }
+.ai-msg-warn { color: var(--warn); }
+.ai-msg-error { color: var(--bad); }
