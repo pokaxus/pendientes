@@ -21,6 +21,15 @@ export default function Summary() {
                 <a className="cork-label" href={`#/c/${c.id}`}>
                   <span aria-hidden="true">{c.icon}</span> {c.label}
                 </a>
+                <button
+                  type="button"
+                  className="cork-add"
+                  onClick={() => open({ type: 'add', category: c.id })}
+                  aria-label={`Añadir ${c.singular}`}
+                  title={`Añadir ${c.singular}`}
+                >
+                  + Añadir
+                </button>
                 <a className="sticky-note" href={`#/c/${c.id}`}>
                   <span>Nivel 3: {n3}</span>
                   {nab > 0 && <span>Abandonados: {nab}</span>}

@@ -82,7 +82,10 @@ export default function App() {
   return (
     <AppContext.Provider value={ctx}>
       <header className="topbar">
-        <a className="brand" href="#/">Pendientes</a>
+        <a className="brand" href="#/" aria-label="Pendientes">
+          <img className="brand-icon" src="./icon.svg" alt="" width="28" height="28" />
+          <span className="brand-text">Pendientes</span>
+        </a>
         <nav className="mainnav">
           <a href="#/" className={['resumen', 'categoria'].includes(route.view) ? 'active' : ''}>Tablero</a>
           <a href="#/historial" className={route.view === 'historial' ? 'active' : ''}>Historial</a>

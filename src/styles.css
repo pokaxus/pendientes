@@ -33,7 +33,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: rgba(20, 22, 28, 0.92); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
-.brand { font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+.brand { font-weight: 700; font-size: 1.1rem; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; flex: none; }
+.brand-icon { display: block; border-radius: 6px; }
+@media (max-width: 480px) {
+  .topbar { gap: 0.5rem; padding-left: 0.75rem; padding-right: 0.75rem; }
+  .brand-text { display: none; }
+  .mainnav { gap: 0; }
+  .mainnav a { padding: 0.35rem 0.55rem; font-size: 0.92rem; }
+}
 .mainnav { display: flex; gap: 0.25rem; margin-left: auto; }
 .mainnav a, .cattabs a {
   text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 999px; color: var(--muted); white-space: nowrap;
@@ -269,7 +276,31 @@ a.cork-label:hover { transform: rotate(0deg) scale(1.03); }
 .cork-row-1 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 470px; }
 .cork-row-2 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
 
-.cork-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+.cork-head { display: flex; align-items: flex-start; gap: 0.75rem; }
+.cork-head .sticky-note { margin-left: auto; }
+.cork-head .cork-label { white-space: nowrap; }
+@media (max-width: 480px) {
+  .cork-head { gap: 0.5rem; }
+  .cork-head .cork-label { font-size: 1.45rem; padding: 0.3rem 0.6rem 0.2rem; }
+  .cork-add { font-size: 1.05rem; padding: 0.3rem 0.55rem 0.25rem; }
+  .cork-head .sticky-note { font-size: 0.95rem; padding: 0.35rem 0.55rem; }
+}
+@media (max-width: 340px) {
+  .mainnav a { padding: 0.3rem 0.4rem; font-size: 0.85rem; }
+  .cork-section { padding-left: 0.7rem; padding-right: 0.7rem; }
+  .cork-head .cork-label { font-size: 1.3rem; }
+  .cork-add { font-size: 0.95rem; }
+  .cork-head { flex-wrap: wrap; }
+}
+/* Botón de añadir: un recorte de papel clavado junto a la etiqueta */
+.cork-add {
+  flex: none; align-self: center; margin-top: 0.1rem; cursor: pointer;
+  font-family: var(--hand); font-weight: 700; font-size: 1.15rem; line-height: 1; color: #1e4f9c;
+  background: #fbfaf5; border: 0; border-radius: 2px; padding: 0.35rem 0.7rem 0.3rem;
+  transform: rotate(1.5deg); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+}
+.cork-add:hover { transform: rotate(0deg) scale(1.05); background: #fff; }
+.cork-add:focus-visible { outline: 3px solid #1e4f9c; outline-offset: 2px; }
 .cork-group { display: flex; flex-direction: column; gap: 0.35rem; }
 .cork-body { display: flex; flex-direction: column; gap: 0.35rem; }
 
