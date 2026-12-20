@@ -6,6 +6,7 @@ import { CATEGORIES, CATEGORY_BY_ID } from './lib/constants.js';
 import Board from './components/Board.jsx';
 import Summary from './components/Summary.jsx';
 import History from './components/History.jsx';
+import PrintView from './components/PrintView.jsx';
 import ItemForm from './components/ItemForm.jsx';
 import { CompleteDialog, AbandonDialog, PromoteDialog } from './components/ActionDialogs.jsx';
 import AccountDialog from './components/AccountDialog.jsx';
@@ -15,6 +16,7 @@ import { useSession } from './lib/supabase.js';
 function parseHash() {
   const [, view, arg] = window.location.hash.replace(/^#/, '').split('/');
   if (view === 'historial') return { view: 'historial' };
+  if (view === 'imprimir') return { view: 'imprimir' };
   if (view === 'c' && CATEGORY_BY_ID[arg]) return { view: 'categoria', category: arg };
   return { view: 'resumen' };
 }
@@ -71,8 +73,9 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="#/">Pendientes</a>
         <nav className="mainnav">
-          <a href="#/" className={route.view !== 'historial' ? 'active' : ''}>Tablero</a>
+          <a href="#/" className={['resumen', 'categoria'].includes(route.view) ? 'active' : ''}>Tablero</a>
           <a href="#/historial" className={route.view === 'historial' ? 'active' : ''}>Historial</a>
+          <a href="#/imprimir" className={route.view === 'imprimir' ? 'active' : ''}>Imprimir</a>
         </nav>
         <button
           type="button"
@@ -85,7 +88,7 @@ export default function App() {
         </button>
       </header>
 
-      {route.view !== 'historial' && (
+      {['resumen', 'categoria'].includes(route.view) && (
         <nav className="cattabs" aria-label="Categorías">
           <a href="#/" className={route.view === 'resumen' ? 'active' : ''}>Resumen</a>
           {CATEGORIES.map((c) => (
@@ -100,6 +103,7 @@ export default function App() {
         {route.view === 'resumen' && <Summary />}
         {route.view === 'categoria' && <Board category={route.category} />}
         {route.view === 'historial' && <History />}
+        {route.view === 'imprimir' && <PrintView />}
       </main>
 
       {modal?.type === 'add' && (
