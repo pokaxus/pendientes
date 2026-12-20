@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../AppContext.js';
 import { CATEGORY_BY_ID, DETAIL_FIELDS, LEVELS, STATUS_LABEL } from '../lib/constants.js';
 import { createItem, deleteItem, hasRoom, updateItem } from '../lib/rules.js';
@@ -121,21 +121,30 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
       return true;
     } catch (e) {
       setFetchError(e.message);
+      // Aunque falle, no se reintenta en bucle y se puede guardar a mano
+      if (season != null) setFetchedSeason(str(season));
       return false;
     } finally {
       setBusy(false);
     }
   }
 
-  // En series de TMDB, al cambiar de temporada se traen sus episodios y su portada
-  function onSeasonBlur() {
-    if (category !== 'series' || f.source !== 'tmdb' || !f.externalId) return;
-    if (f.season === fetchedSeason) return;
-    loadDetails({ externalId: f.externalId }, f.season);
-  }
+  // En series de TMDB, al cambiar de temporada se traen sus episodios y su portada.
+  // Se espera medio segundo desde el último cambio para no consultar por cada tecla.
+  const seasonPending =
+    category === 'series' && f.source === 'tmdb' && Boolean(f.externalId) &&
+    Number(f.season) >= 1 && f.season !== fetchedSeason;
+  useEffect(() => {
+    if (!seasonPending) return undefined;
+    const timer = setTimeout(() => loadDetails({ externalId: f.externalId }, f.season), 500);
+    return () => clearTimeout(timer);
+    // loadDetails cambia en cada render; basta con reaccionar a la temporada y la serie
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seasonPending, f.season, f.externalId]);
 
   function submit(e) {
     e.preventDefault();
+    if (busy || seasonPending) return;
     const base = {
       title: f.title,
       season: f.season,
@@ -237,7 +246,7 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
               {category === 'series' && (
                 <label className="field">
                   <span>Temporada</span>
-                  <input type="number" min="1" value={f.season} onChange={set('season')} onBlur={onSeasonBlur} />
+                  <input type="number" min="1" value={f.season} onChange={set('season')} />
                 </label>
               )}
               <label className="field">
@@ -393,7 +402,9 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
           )}
           <span className="spacer" />
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn btn-primary">{mode === 'add' ? 'Añadir' : 'Guardar'}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || seasonPending}>
+            {busy || seasonPending ? 'Cargando…' : mode === 'add' ? 'Añadir' : 'Guardar'}
+          </button>
         </div>
       </form>
     </Modal>
