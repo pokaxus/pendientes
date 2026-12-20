@@ -2,11 +2,10 @@
 
 Pasos que hay que hacer una sola vez. Sin ellos la app funciona igual, pero guarda los datos solo en el navegador y sin búsqueda automática.
 
-## 0. Publicar la web (GitHub Pages)
+## 0. Publicar la web (GitHub Pages) ✅ hecho
 
-1. En GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**. En el plan gratuito, el repositorio tiene que ser público. No contiene datos ni claves secretas.
-2. **Actions → "Publicar en GitHub Pages" → Run workflow**. A partir de ahí, cada `git push` publica solo.
-3. La app queda en `https://pokaxus.github.io/pendientes/`.
+El repositorio es público y GitHub Pages está activado. Cada `git push` a `main` publica la app en `https://pokaxus.github.io/pendientes/`.
+Los commits usan la dirección anónima `…@users.noreply.github.com`, para que tu correo no aparezca en el historial público.
 
 ## 1. Proyecto de Supabase
 
