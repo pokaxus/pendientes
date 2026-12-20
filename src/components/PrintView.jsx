@@ -33,7 +33,7 @@ function chunk(list, size) {
 function CoverPicker({ selected, setSelected }) {
   const { items } = useApp();
   const [category, setCategory] = useState('todas');
-  const [status, setStatus] = useState('pendiente');
+  const [status, setStatus] = useState('todos');
 
   const visible = useMemo(
     () =>

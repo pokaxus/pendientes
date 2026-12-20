@@ -177,7 +177,7 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
           <div className="form-fields">
             <label className="field">
               <span>Título</span>
-              <input value={f.title} onChange={set('title')} required autoFocus={mode === 'add'} />
+              <input value={f.title} onChange={set('title')} required />
             </label>
 
             <div className="field-row">

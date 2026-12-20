@@ -37,7 +37,7 @@ const needsGenres = (i) =>
 function statusText(item) {
   if (item.status === 'pendiente') return `Pendiente · ${LEVELS[item.level]?.name ?? ''}`;
   if (item.status === 'completada') {
-    return `Completada${item.rating != null ? ` · ${item.rating}/100` : ''} · ${formatDate(item.completedAt)}`;
+    return `Completada · ${formatDate(item.completedAt)}`;
   }
   return `Abandonada · ${formatDate(item.abandonedAt)}`;
 }
@@ -209,7 +209,14 @@ export default function History() {
           {list.map((i) => (
             <li key={i.id}>
               <button type="button" className="history-row" onClick={() => open({ type: 'edit', id: i.id })}>
-                <Cover item={i} className="cover-thumb" />
+                <span className="history-cover">
+                  <Cover item={i} className="cover-thumb" />
+                  {i.status === 'completada' && i.rating != null && (
+                    <span className="rating-stamp" title={`Tu valoración: ${i.rating}/100`}>
+                      {i.rating}
+                    </span>
+                  )}
+                </span>
                 <span className="history-main">
                   <strong>
                     {i.title}

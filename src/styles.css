@@ -159,6 +159,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .history-row:hover { border-color: var(--accent); }
 .history-main { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
+.history-cover { position: relative; flex: none; display: block; }
+.rating-stamp {
+  position: absolute; right: -8px; bottom: -6px; min-width: 2.1rem; height: 2.1rem; padding: 0 0.25rem;
+  display: grid; place-items: center; border-radius: 999px; font-weight: 800; font-size: 0.9rem;
+  background: var(--good); color: #0d1a12; border: 2px solid var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
 .history-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
 .history-summary p { margin: 0.25rem 0; }
 .btn-small { padding: 0.3rem 0.7rem; font-size: 0.85rem; }

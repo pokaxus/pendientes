@@ -38,6 +38,7 @@ export default function MediaSearch({ category, initialQuery = '', onPick, busy 
             }
           }}
           aria-label="Buscar datos automáticos"
+          autoFocus
         />
         <button type="button" className="btn" onClick={run} disabled={loading || busy}>
           {loading ? 'Buscando…' : 'Buscar'}
