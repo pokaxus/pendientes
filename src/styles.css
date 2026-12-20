@@ -269,11 +269,15 @@ a.cork-label:hover { transform: rotate(0deg) scale(1.03); }
 .cork-row-1 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 470px; }
 .cork-row-2 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
 
-/* Nota adhesiva */
+.cork-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+.cork-group { display: flex; flex-direction: column; gap: 0.35rem; }
+.cork-body { display: flex; flex-direction: column; gap: 0.35rem; }
+
+/* Nota adhesiva, a la derecha de la etiqueta */
 .sticky-note {
-  align-self: flex-end; margin-top: 0.6rem; display: flex; flex-direction: column; text-decoration: none;
-  font-family: var(--hand); font-weight: 600; font-size: 1.15rem; line-height: 1.15; color: var(--ink);
-  background: linear-gradient(180deg, #fff59a, #f7e264); padding: 0.55rem 0.8rem 0.6rem; min-width: 150px;
+  flex: none; margin-top: 0.2rem; z-index: 4; display: flex; flex-direction: column; text-decoration: none;
+  font-family: var(--hand); font-weight: 600; font-size: 1.05rem; line-height: 1.1; color: var(--ink);
+  background: linear-gradient(180deg, #fff59a, #f7e264); padding: 0.4rem 0.7rem 0.45rem;
   transform: rotate(2deg); box-shadow: 0 6px 10px -4px rgba(0, 0, 0, 0.45);
 }
 .sticky-note:hover { transform: rotate(0deg); }
@@ -331,6 +335,50 @@ a.cork-label:hover { transform: rotate(0deg) scale(1.03); }
 .cork .mini-btn:hover:not(:disabled) { background: #fff; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35); }
 .cork .mini-good { color: #1c6b3a; }
 .cork .mini-btn:disabled { opacity: 0.55; }
+
+/* Escritorio: el tablón completo cabe en la pantalla, sin scroll.
+   Cada sección es un contenedor y las fotos se dimensionan con su alto (cqh) y ancho (cqw). */
+@media (min-width: 861px) {
+  #root:has(.content-resumen) { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  #root:has(.content-resumen) .credits { display: none; }
+  .content-resumen { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0.75rem 1rem 1rem; display: flex; }
+  .content-resumen .cork-frame { flex: 1; display: flex; min-height: 0; }
+  .content-resumen .cork-grid { flex: 1; grid-template-rows: repeat(2, minmax(0, 1fr)); min-height: 0; }
+  .content-resumen .cork-section {
+    min-height: 0; overflow: hidden; padding: 0.7rem 1rem 0.8rem; gap: 0.25rem;
+    display: grid; grid-template-rows: auto minmax(0, 1fr);
+  }
+  .content-resumen .cork-label { font-size: 1.5rem; margin: 0.15rem 0 0.2rem; }
+  .content-resumen .sticky-note { flex-direction: row; gap: 0.5rem; font-size: 0.98rem; margin-top: 0; }
+  .content-resumen .sticky-more { font-size: inherit; }
+  /* Nivel 1 y nivel 2 lado a lado; cada grupo es un contenedor y sus fotos se ajustan a él */
+  /* El nivel 1 (3 fotos grandes) ocupa 2/3; el nivel 2 (5 fotos en dos filas) el tercio restante */
+  .content-resumen .cork-body { display: grid; grid-template-columns: 2fr 1fr; gap: 1.2rem; min-height: 0; }
+  .content-resumen .cork-group { container-type: size; min-height: 0; gap: 0.15rem; }
+  .content-resumen .cork-row-title { font-size: 1.05rem; line-height: 1.2; margin: 0; }
+  .content-resumen .cork-row { display: flex; flex-wrap: wrap; align-content: flex-start; padding-top: 10px; max-width: none; }
+  .content-resumen .cork-row-1 { gap: 0.8rem; }
+  .content-resumen .cork-row-2 { gap: 14px 0.6rem; }
+  .content-resumen .cork-row .card-title { -webkit-line-clamp: 1; }
+  .content-resumen .cork-row .slot { font-size: 1rem; }
+  /* Ancho de cada foto: el mayor que quepa a lo ancho y a lo alto del grupo.
+     1,45rem = título de fila; 10px = espacio de chincheta; 1,35rem / 1,1rem = pie escrito; 15px = marco de papel. */
+  .content-resumen .cork-row-1 > * {
+    flex: none;
+    width: min(
+      calc((100cqw - 1.6rem) / 3),
+      calc((100cqh - 1.45rem - 10px - 1.35rem - 15px) * 0.6667 + 12px)
+    );
+  }
+  .content-resumen .cork-row-2 > * {
+    flex: none;
+    /* Una fila de 5 o dos filas, lo que dé fotos más grandes */
+    width: max(
+      min(calc((100cqw - 2.4rem) / 5), calc((100cqh - 1.45rem - 10px - 1.1rem - 15px) * 0.6667 + 12px)),
+      min(calc((100cqw - 1.2rem) / 3), calc(((100cqh - 1.45rem - 24px) / 2 - 1.1rem - 15px) * 0.6667 + 12px))
+    );
+  }
+}
 
 /* Vista de una categoría sobre el corcho */
 .cork.board { padding: 1.1rem 1.25rem 1.5rem; }
