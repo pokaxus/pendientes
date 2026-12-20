@@ -34,13 +34,15 @@ En Supabase: **Edge Functions → Secrets** y añade:
 | `GOOGLE_BOOKS_KEY` | clave de Google Books (opcional) |
 | `ALLOWED_ORIGINS` | `https://pokaxus.github.io,http://localhost:5173` |
 
-## 3. Desplegar la función `media`
+## 3. Desplegar la función `media` ✅ hecho
+
+Para volver a desplegarla después de cambiar su código:
 
 Desde la carpeta del proyecto. El *project ref* es la parte de tu Project URL antes de `.supabase.co`.
 
 ```
 npx supabase login
-npx supabase functions deploy media --no-verify-jwt --use-api --project-ref TU_PROJECT_REF
+npx supabase functions deploy media --no-verify-jwt --use-api --project-ref fugnxfhwnxxocgsgmxem
 ```
 
 `--no-verify-jwt` es correcto: la propia función comprueba que haya una sesión iniciada y rechaza el resto.

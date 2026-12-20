@@ -118,6 +118,15 @@ export default function App() {
         {route.view === 'imprimir' && <PrintView />}
       </main>
 
+      <footer className="credits">
+        Datos y portadas de{' '}
+        <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">TMDB</a>,{' '}
+        <a href="https://www.igdb.com" target="_blank" rel="noreferrer">IGDB</a>,{' '}
+        <a href="https://openlibrary.org" target="_blank" rel="noreferrer">Open Library</a> y{' '}
+        <a href="https://books.google.com" target="_blank" rel="noreferrer">Google Books</a>.
+        Este producto usa la API de TMDB, pero TMDB no lo respalda ni certifica.
+      </footer>
+
       {modal?.type === 'add' && (
         <ItemForm mode="add" category={modal.category} defaultLevel={modal.level} onClose={close} />
       )}

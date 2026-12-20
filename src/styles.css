@@ -301,6 +301,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+.credits {
+  max-width: 1100px; margin: 0 auto; padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  color: var(--muted); font-size: 0.72rem; text-align: center; border-top: 1px solid var(--border);
+}
+@media print { .credits { display: none; } }
+
 /* ---------- Avisos ---------- */
 .toast {
   position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom)); transform: translateX(-50%);
