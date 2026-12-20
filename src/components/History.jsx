@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { CATEGORIES, CATEGORY_BY_ID, HAS_GENRES, LEVELS, STATUS_LABEL } from '../lib/constants.js';
+import { CATEGORIES, CATEGORY_BY_ID, DETAIL_FIELDS, HAS_GENRES, LEVELS, STATUS_LABEL } from '../lib/constants.js';
 import { normalizeTitle, updateItem, validateImport } from '../lib/rules.js';
 import { fetchDetails } from '../lib/media.js';
 import { formatDate, itemMeta } from '../lib/format.js';
@@ -34,6 +34,17 @@ const genresOf = (item) => (Array.isArray(item.details?.genres) ? item.details.g
 const needsGenres = (i) =>
   HAS_GENRES.has(i.category) && i.source && !genresOf(i).length && i.details?.score == null;
 
+// Datos automáticos que el botón de completar rellena si están vacíos
+const FILL_KEYS = ['genres', 'score', 'platforms', 'price'];
+const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
+
+// Plataforma elegida y disponibles de un juego
+const platformsOf = (i) => [i.details?.platform, ...(Array.isArray(i.details?.platforms) ? i.details.platforms : [])].filter(Boolean);
+
+// Campos numéricos por los que se puede filtrar en cada categoría
+const rangeFields = (category) =>
+  (DETAIL_FIELDS[category] || []).filter((f) => (f.type === 'number' || f.type === 'scale') && f.key !== 'score');
+
 function statusText(item) {
   if (item.status === 'pendiente') return `Pendiente · ${LEVELS[item.level]?.name ?? ''}`;
   if (item.status === 'completada') {
@@ -50,6 +61,8 @@ export default function History() {
   const [sort, setSort] = useState('fecha-desc');
   const [genre, setGenre] = useState('');
   const [minScore, setMinScore] = useState('');
+  const [platform, setPlatform] = useState('');
+  const [range, setRange] = useState({ key: '', min: '', max: '' });
   const [filling, setFilling] = useState(null); // { done, total } mientras se completan datos
   const fileRef = useRef(null);
 
@@ -61,8 +74,26 @@ export default function History() {
       .filter((i) => !q || normalizeTitle(`${i.title} ${i.details?.author ?? ''}`).includes(q))
       .filter((i) => !genre || genresOf(i).some((g) => normalizeTitle(g) === genre))
       .filter((i) => !minScore || (i.details?.score ?? -1) >= Number(minScore))
+      .filter((i) => !platform || platformsOf(i).some((p) => normalizeTitle(p) === platform))
+      .filter((i) => {
+        if (!range.key || (range.min === '' && range.max === '')) return true;
+        const v = i.details?.[range.key];
+        if (v == null) return false;
+        return (range.min === '' || v >= Number(range.min)) && (range.max === '' || v <= Number(range.max));
+      })
       .sort(SORTS[sort].fn);
-  }, [items, category, status, query, sort, genre, minScore]);
+  }, [items, category, status, query, sort, genre, minScore, platform, range]);
+
+  const platformOptions = useMemo(() => {
+    const map = new Map();
+    for (const i of items) {
+      if (i.category !== 'videojuegos') continue;
+      for (const p of platformsOf(i)) if (!map.has(normalizeTitle(p))) map.set(normalizeTitle(p), p);
+    }
+    return [...map].sort((a, b) => collator.compare(a[1], b[1]));
+  }, [items]);
+  const numericFields = rangeFields(category);
+  const rangeField = numericFields.find((f) => f.key === range.key);
 
   // Géneros presentes en la categoría elegida (o en todas)
   const genreOptions = useMemo(() => {
@@ -86,7 +117,11 @@ export default function History() {
     for (const [n, i] of todo.entries()) {
       try {
         const d = await fetchDetails(i.category, { ...i, isbn: [] }, i.season);
-        found.set(i.id, { genres: d.details?.genres ?? [], score: d.details?.score ?? null });
+        const extra = {};
+        for (const k of FILL_KEYS) {
+          if (isEmpty(i.details?.[k]) && !isEmpty(d.details?.[k])) extra[k] = d.details[k];
+        }
+        found.set(i.id, extra);
       } catch (e) {
         failed++;
         lastError = e.message;
@@ -168,6 +203,8 @@ export default function History() {
           onChange={(e) => {
             setCategory(e.target.value);
             setGenre('');
+            setPlatform('');
+            setRange({ key: '', min: '', max: '' });
           }}
           aria-label="Categoría"
         >
@@ -188,6 +225,46 @@ export default function History() {
             <option key={n} value={n}>Nota media ≥ {n.toLocaleString('es-ES')}</option>
           ))}
         </select>
+        {category === 'videojuegos' && (
+          <select value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Plataforma">
+            <option value="">Todas las plataformas</option>
+            {platformOptions.map(([k, p]) => <option key={k} value={k}>{p}</option>)}
+          </select>
+        )}
+        {numericFields.length > 0 && (
+          <span className="range-filter">
+            <select
+              value={range.key}
+              onChange={(e) => setRange({ key: e.target.value, min: '', max: '' })}
+              aria-label="Filtrar por característica"
+            >
+              <option value="">Filtrar por…</option>
+              {numericFields.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+            </select>
+            {rangeField && (
+              <>
+                <input
+                  type="number"
+                  min={rangeField.type === 'scale' ? 1 : 0}
+                  max={rangeField.type === 'scale' ? 10 : undefined}
+                  placeholder="mín."
+                  value={range.min}
+                  onChange={(e) => setRange((r) => ({ ...r, min: e.target.value }))}
+                  aria-label={`${rangeField.label} mínimo`}
+                />
+                <input
+                  type="number"
+                  min={rangeField.type === 'scale' ? 1 : 0}
+                  max={rangeField.type === 'scale' ? 10 : undefined}
+                  placeholder="máx."
+                  value={range.max}
+                  onChange={(e) => setRange((r) => ({ ...r, max: e.target.value }))}
+                  aria-label={`${rangeField.label} máximo`}
+                />
+              </>
+            )}
+          </span>
+        )}
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">
           {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
         </select>
@@ -199,7 +276,7 @@ export default function History() {
           <button type="button" className="btn btn-small" onClick={fillGenres} disabled={!!filling}>
             {filling
               ? `Completando… ${filling.done}/${filling.total}`
-              : `Completar géneros y nota media (${pendingFill.length})`}
+              : `Completar datos automáticos (${pendingFill.length})`}
           </button>
         )}
       </div>

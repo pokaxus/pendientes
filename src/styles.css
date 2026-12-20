@@ -152,6 +152,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem;
 }
 .filters input { flex: 1 1 220px; }
+.range-filter { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; max-width: 100%; }
+.range-filter select { flex: 1 1 10rem; min-width: 0; }
+.filters .range-filter input { flex: 0 1 5.5rem; min-width: 4rem; }
 .history-list { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .history-row {
   width: 100%; display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem; text-align: left;
@@ -549,3 +552,26 @@ a.cork-label:hover { transform: rotate(0deg) scale(1.03); }
 .toast-ok { border-color: var(--good); }
 .toast-error { border-color: var(--bad); color: #ffd3d3; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* ---------- Escalas 1-10 y opciones del formulario ---------- */
+.scales { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0.45rem 1.25rem; }
+.scales legend { margin-bottom: 0.35rem; }
+.scale { display: flex; flex-direction: column; gap: 0.2rem; }
+.scale-label { font-size: 0.85rem; color: var(--muted); }
+.scale-steps { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.scale-step {
+  min-width: 0; height: 1.75rem; padding: 0; font-size: 0.78rem; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--muted);
+}
+.scale-step:hover { border-color: var(--accent); color: var(--text); }
+.scale-step.filled { background: color-mix(in srgb, var(--accent) 35%, var(--surface)); color: var(--text); border-color: transparent; }
+.scale-step.current { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.option-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.option-chip {
+  display: inline-flex; align-items: center; padding: 0.3rem 0.7rem; border-radius: 999px; cursor: pointer;
+  font-size: 0.85rem; border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+}
+.option-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.option-chip:hover { border-color: var(--accent); }
+.option-chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.option-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }

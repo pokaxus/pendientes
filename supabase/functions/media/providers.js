@@ -169,12 +169,86 @@ async function searchGames(env, query) {
   }));
 }
 
+// Géneros y temas de IGDB (en inglés) traducidos al español
+const GAME_GENRES_ES = {
+  'Point-and-click': 'Aventura gráfica',
+  Fighting: 'Lucha',
+  Shooter: 'Disparos',
+  Music: 'Musical',
+  Platform: 'Plataformas',
+  Puzzle: 'Puzles',
+  Racing: 'Carreras',
+  'Real Time Strategy (RTS)': 'Estrategia en tiempo real',
+  'Role-playing (RPG)': 'Rol',
+  Simulator: 'Simulación',
+  Sport: 'Deportes',
+  Strategy: 'Estrategia',
+  'Turn-based strategy (TBS)': 'Estrategia por turnos',
+  Tactical: 'Táctico',
+  "Hack and slash/Beat 'em up": 'Hack and slash',
+  'Quiz/Trivia': 'Preguntas',
+  Pinball: 'Pinball',
+  Adventure: 'Aventura',
+  Indie: 'Indie',
+  Arcade: 'Arcade',
+  'Visual Novel': 'Novela visual',
+  'Card & Board Game': 'Cartas y tablero',
+  MOBA: 'MOBA',
+  // Temas
+  Action: 'Acción',
+  Fantasy: 'Fantasía',
+  'Science fiction': 'Ciencia ficción',
+  Horror: 'Terror',
+  Thriller: 'Thriller',
+  Survival: 'Supervivencia',
+  Historical: 'Histórico',
+  Stealth: 'Sigilo',
+  Comedy: 'Comedia',
+  Drama: 'Drama',
+  Sandbox: 'Sandbox',
+  'Open world': 'Mundo abierto',
+  Warfare: 'Bélico',
+  Party: 'Party',
+  '4X (explore, expand, exploit, and exterminate)': '4X',
+  Mystery: 'Misterio',
+  Romance: 'Romance',
+  Kids: 'Infantil',
+  Educational: 'Educativo',
+};
+const gameGenres = (g) =>
+  [...new Set([...(g.genres || []), ...(g.themes || [])].map((x) => GAME_GENRES_ES[x.name]).filter(Boolean))].slice(0, 6);
+
+const PLATFORM_NAMES = { 'PC (Microsoft Windows)': 'PC', 'Xbox Series X|S': 'Xbox Series' };
+const gamePlatforms = (g) => (g.platforms || []).map((p) => PLATFORM_NAMES[p.name] || p.name).filter(Boolean);
+
+// Precio actual en Steam (España), si el juego está allí. Devuelve null si no se sabe.
+async function steamPrice(external) {
+  const ext = (external || []).find((e) => e.category === 1 || e.external_game_source === 1);
+  if (!ext?.uid || !/^\d+$/.test(ext.uid)) return null;
+  try {
+    const url = `https://store.steampowered.com/api/appdetails?appids=${ext.uid}&cc=es&l=spanish&filters=price_overview,basic`;
+    const data = (await getJson(url, { headers: { 'User-Agent': USER_AGENT } }))[ext.uid];
+    if (!data?.success) return null;
+    if (data.data?.is_free) return 0;
+    const p = data.data?.price_overview;
+    return p?.currency === 'EUR' ? p.final / 100 : null;
+  } catch {
+    return null;
+  }
+}
+
 async function gameDetails(env, id) {
   const gameId = Number(id);
   if (!Number.isInteger(gameId)) throw new ProviderError('Identificador de juego no válido', 400);
-  const [games, times] = await Promise.all([
-    igdb(env, 'games', `fields name,first_release_date,cover.image_id; where id = ${gameId};`),
+  const fields = [
+    'name', 'first_release_date', 'cover.image_id', 'genres.name', 'themes.name', 'platforms.name',
+    'total_rating', 'total_rating_count',
+  ].join(',');
+  const [games, times, external] = await Promise.all([
+    igdb(env, 'games', `fields ${fields}; where id = ${gameId};`),
     igdb(env, 'game_time_to_beats', `fields hastily,normally,completely; where game_id = ${gameId};`).catch(() => []),
+    // Enlaces a tiendas (para el precio de Steam); si falla, solo se pierde el precio
+    igdb(env, 'external_games', `fields *; where game = ${gameId}; limit 50;`).catch(() => []),
   ]);
   const g = games[0];
   if (!g) throw new ProviderError('Juego no encontrado', 404);
@@ -186,7 +260,13 @@ async function gameDetails(env, id) {
     title: g.name,
     year: igdbYear(g.first_release_date),
     coverUrl: igdbCover(g.cover),
-    details: { hoursToBeat: seconds ? Math.max(1, Math.round(seconds / 3600)) : null },
+    details: {
+      hoursToBeat: seconds ? Math.max(1, Math.round(seconds / 3600)) : null,
+      price: await steamPrice(external),
+      score: g.total_rating_count > 0 && g.total_rating ? round1(g.total_rating / 10) : null,
+      genres: gameGenres(g),
+      platforms: gamePlatforms(g),
+    },
   };
 }
 

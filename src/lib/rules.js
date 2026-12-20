@@ -68,14 +68,19 @@ export function cleanList(value) {
     const key = normalizeTitle(t);
     if (!t || seen.has(key)) continue;
     seen.add(key);
-    out.push(t.charAt(0).toUpperCase() + t.slice(1));
+    // Mayúscula inicial solo si todo está en minúsculas ("drama" → "Drama", pero "iOS" se queda)
+    out.push(t === t.toLowerCase() ? t.charAt(0).toUpperCase() + t.slice(1) : t);
   }
-  return out.slice(0, 10);
+  return out.slice(0, 24);
 }
 
 function cleanField(f, v) {
   if (f.type === 'text') return String(v ?? '').trim();
-  if (f.type === 'list') return cleanList(v);
+  if (f.type === 'list' || f.type === 'options') return cleanList(v);
+  if (f.type === 'scale') {
+    const s = cleanNumber(v);
+    return s == null ? null : Math.min(10, Math.max(1, Math.round(s)));
+  }
   let n = cleanNumber(v);
   if (n == null) return null;
   if (f.max != null) n = Math.min(n, f.max);

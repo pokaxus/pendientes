@@ -17,7 +17,7 @@ describe('géneros y nota media', () => {
     });
     expect(cleanDetails('series', { score: 42 }).score).toBe(10);
     expect(cleanDetails('libros', { score: '' }).score).toBeNull();
-    expect(cleanDetails('videojuegos', { score: 8, genres: 'x' })).toEqual({ hoursToBeat: null });
+    expect(cleanDetails('videojuegos', { score: 8, genres: 'x' })).toMatchObject({ score: 8, genres: ['X'] });
   });
 
   it('traduce materias de libros a géneros en español sin falsos positivos', () => {

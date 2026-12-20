@@ -22,7 +22,9 @@ export function itemMeta(item) {
       if (d.episodeMin) parts.push(`${d.episodeMin} min/ep.`);
       break;
     case 'videojuegos':
+      if (d.platform) parts.push(d.platform);
       if (d.hoursToBeat) parts.push(`≈ ${d.hoursToBeat} h`);
+      if (d.price != null) parts.push(d.price === 0 ? 'gratis' : d.price.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }));
       break;
     case 'libros':
       if (d.author) parts.push(d.author);

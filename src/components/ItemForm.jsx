@@ -10,6 +10,32 @@ import { ActionButtons, useItemActions } from './ItemCard.jsx';
 import { fetchDetails, SOURCE_LABEL } from '../lib/media.js';
 
 const str = (v) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
+const listOf = (text) => String(text ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+
+// Escala de 1 a 10 con botones; pulsar el valor marcado lo borra
+function ScaleInput({ label, value, onChange }) {
+  const current = Number(value) || 0;
+  return (
+    <div className="scale" role="radiogroup" aria-label={label}>
+      <span className="scale-label">{label}</span>
+      <span className="scale-steps">
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={current === n}
+            aria-label={`${label}: ${n}`}
+            className={`scale-step${n <= current ? ' filled' : ''}${current === n ? ' current' : ''}`}
+            onClick={() => onChange(current === n ? '' : String(n))}
+          >
+            {n}
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
 
 function initialState(item, category) {
   const details = {};
@@ -129,6 +155,11 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
     if (act((list) => deleteItem(list, item.id), 'Entrada eliminada')) onClose();
   }
 
+  const fields = DETAIL_FIELDS[category];
+  const basicFields = fields.filter((d) => d.type !== 'scale' && d.type !== 'options');
+  const scaleFields = fields.filter((d) => d.type === 'scale');
+  const optionFields = fields.filter((d) => d.type === 'options');
+
   const actions = useItemActions(item ?? { status: 'nueva' });
   const preview = { ...item, category, title: f.title || '…', coverUrl: f.coverUrl.trim(), season: f.season };
   const title = mode === 'add' ? `Añadir ${cat.singular}` : 'Editar entrada';
@@ -191,8 +222,11 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
                 <span>Año</span>
                 <input type="number" min="0" value={f.year} onChange={set('year')} />
               </label>
-              {DETAIL_FIELDS[category].map((d) => (
-                <label key={d.key} className={`field${d.type !== 'number' ? ' field-grow' : ''}`}>
+              {basicFields.map((d) => (
+                <label
+                  key={d.key}
+                  className={`field${d.type === 'list' || (d.type === 'text' && !d.suggest) ? ' field-grow' : ''}`}
+                >
                   <span>{d.label}</span>
                   <input
                     type={d.type === 'number' ? 'number' : 'text'}
@@ -201,11 +235,58 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
                     step="any"
                     value={f.details[d.key]}
                     onChange={setDetail(d.key)}
-                    placeholder={d.type === 'list' ? 'Drama, Ciencia ficción…' : undefined}
+                    placeholder={d.type === 'list' ? 'Separados por comas…' : undefined}
+                    list={d.suggest ? `sugerencias-${d.key}` : undefined}
                   />
+                  {d.suggest && (
+                    <datalist id={`sugerencias-${d.key}`}>
+                      {listOf(f.details[d.suggest]).map((o) => <option key={o} value={o} />)}
+                    </datalist>
+                  )}
                 </label>
               ))}
             </div>
+
+            {scaleFields.length > 0 && (
+              <fieldset className="field scales">
+                <legend>Cómo es (de 1 a 10)</legend>
+                {scaleFields.map((d) => (
+                  <ScaleInput
+                    key={d.key}
+                    label={d.label}
+                    value={f.details[d.key]}
+                    onChange={(v) => setF((s) => ({ ...s, details: { ...s.details, [d.key]: v } }))}
+                  />
+                ))}
+              </fieldset>
+            )}
+
+            {optionFields.map((d) => (
+              <fieldset key={d.key} className="field">
+                <legend>{d.label}</legend>
+                <div className="option-chips">
+                  {[...new Set([...d.options, ...listOf(f.details[d.key])])].map((o) => {
+                    const on = listOf(f.details[d.key]).includes(o);
+                    return (
+                      <label key={o} className={`option-chip${on ? ' on' : ''}`}>
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={() =>
+                            setF((s) => {
+                              const cur = listOf(s.details[d.key]);
+                              const next = on ? cur.filter((x) => x !== o) : [...cur, o];
+                              return { ...s, details: { ...s.details, [d.key]: next.join(', ') } };
+                            })
+                          }
+                        />
+                        {o}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
 
             <label className="field">
               <span>URL de la portada</span>
