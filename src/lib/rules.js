@@ -76,6 +76,7 @@ export function cleanList(value) {
 
 function cleanField(f, v) {
   if (f.type === 'text') return String(v ?? '').trim();
+  if (f.type === 'longtext') return String(v ?? '').trim().slice(0, 5000);
   if (f.type === 'list' || f.type === 'options') return cleanList(v);
   if (f.type === 'scale') {
     const s = cleanNumber(v);

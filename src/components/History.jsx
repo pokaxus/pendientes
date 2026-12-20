@@ -32,10 +32,12 @@ const genresOf = (item) => (Array.isArray(item.details?.genres) ? item.details.g
 
 // Entradas vinculadas a un servicio a las que aún les faltan géneros y nota
 const needsGenres = (i) =>
-  HAS_GENRES.has(i.category) && i.source && !genresOf(i).length && i.details?.score == null;
+  HAS_GENRES.has(i.category) &&
+  i.source &&
+  ((!genresOf(i).length && i.details?.score == null) || (i.category === 'libros' && !i.details?.synopsis));
 
 // Datos automáticos que el botón de completar rellena si están vacíos
-const FILL_KEYS = ['genres', 'score', 'platforms', 'price'];
+const FILL_KEYS = ['genres', 'score', 'platforms', 'price', 'synopsis'];
 const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
 
 // Plataforma elegida y disponibles de un juego

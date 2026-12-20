@@ -308,6 +308,40 @@ export function bookGenres(subjects) {
 }
 
 // Materias y valoraciones de una obra de Open Library
+// Sinopsis en texto plano: sin HTML, sin enlaces de Open Library y con un tamaño razonable
+export function cleanSynopsis(text) {
+  let t = String(typeof text === 'object' && text ? text.value ?? '' : text ?? '');
+  t = t
+    .replace(/\r\n?/g, '\n')
+    .replace(/^\s*\[\d+\]:\s*\S+.*$/gm, '') // referencias de enlaces de Open Library
+    .replace(/\*{1,3}([^*\n]+)\*{1,3}/g, '$1') // negritas y cursivas en Markdown
+    .replace(/<br\s*\/?>|<\/p>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/\n-{3,}[\s\S]*$/, '') // Open Library pone enlaces y notas tras una línea de guiones
+    .replace(/\[([^\]]+)\]\[\d+\]/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\(\s*\[?source\]?[^)]*\)/gi, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return t.length > 2500 ? t.slice(0, 2500).replace(/\s+\S*$/, '') + '…' : t;
+}
+
+// ¿Parece español? Cuenta palabras frecuentes de cada idioma
+export function looksSpanish(text) {
+  const words = String(text).toLowerCase().match(/[a-záéíóúñü]+/g) || [];
+  const es = new Set(['el', 'la', 'los', 'las', 'que', 'de', 'del', 'y', 'en', 'un', 'una', 'su', 'por', 'con', 'para', 'es']);
+  const en = new Set(['the', 'and', 'of', 'to', 'in', 'a', 'his', 'her', 'is', 'with', 'for', 'that']);
+  let a = 0;
+  let b = 0;
+  for (const w of words) {
+    if (es.has(w)) a++;
+    else if (en.has(w)) b++;
+  }
+  return a > b;
+}
+
 async function openLibraryWork(key) {
   if (!/^\/works\/OL\d+W$/.test(key || '')) return {};
   const headers = { 'User-Agent': USER_AGENT };
@@ -319,6 +353,7 @@ async function openLibraryWork(key) {
   return {
     genres: bookGenres(work.subjects),
     score: r.count > 0 && r.average ? round1(r.average * 2) : null, // de 1-5 a 0-10
+    synopsis: cleanSynopsis(work.description),
   };
 }
 
@@ -346,10 +381,11 @@ function googleCover(links) {
   return url.replace(/^http:/, 'https:').replace('&edge=curl', '');
 }
 
-async function googleBooksSearch(env, q, max = 12) {
+async function googleBooksSearch(env, q, max = 12, lang = '') {
   const url = new URL('https://www.googleapis.com/books/v1/volumes');
   url.searchParams.set('q', q);
   url.searchParams.set('maxResults', String(max));
+  if (lang) url.searchParams.set('langRestrict', lang);
   if (env.GOOGLE_BOOKS_KEY) url.searchParams.set('key', env.GOOGLE_BOOKS_KEY);
   const data = await getJson(url);
   return (data.items || []).map((it) => {
@@ -367,6 +403,7 @@ async function googleBooksSearch(env, q, max = 12) {
         pages: v.pageCount || null,
         score: v.ratingsCount > 0 && v.averageRating ? round1(v.averageRating * 2) : null,
         genres: bookGenres(v.categories),
+        synopsis: cleanSynopsis(v.description),
       },
     };
   });
@@ -383,39 +420,45 @@ async function searchBooks(env, query) {
   return googleBooksSearch(env, query);
 }
 
-// Completa géneros y nota con la obra de Open Library, y lo que falte con Google Books
+// Completa géneros, nota y sinopsis con la obra de Open Library, y lo que falte con Google Books.
+// De las sinopsis encontradas se prefiere una en español.
 async function bookDetails(env, book) {
   if (!book?.title) throw new ProviderError('Faltan los datos del libro', 400);
   const result = { ...book, details: { ...book.details } };
   delete result.subtitle;
   delete result.isbn;
   const d = result.details;
+  const synopses = d.synopsis ? [d.synopsis] : [];
   if (book.source === 'openlibrary') {
     const work = await openLibraryWork(book.externalId);
     if (!d.genres?.length) d.genres = work.genres || [];
     d.score ??= work.score ?? null;
+    if (work.synopsis) synopses.push(work.synopsis);
   }
-  const complete = () => result.coverUrl && d.pages && d.genres?.length;
-  if (complete() && d.score != null) return result;
-  const queries = [];
-  for (const isbn of book.isbn || []) queries.push(`isbn:${isbn}`);
-  const author = book.details?.author?.split(',')[0];
-  queries.push(`intitle:${book.title}${author ? ` inauthor:${author}` : ''}`);
-  for (const q of queries) {
-    let match;
-    try {
-      [match] = await googleBooksSearch(env, q, 1);
-    } catch {
-      break;
+  const hasSpanish = () => synopses.some(looksSpanish);
+  const complete = () => result.coverUrl && d.pages && d.genres?.length && hasSpanish();
+  if (!complete()) {
+    const author = book.details?.author?.split(',')[0];
+    const byTitle = `intitle:${book.title}${author ? ` inauthor:${author}` : ''}`;
+    const queries = [...(book.isbn || []).map((isbn) => [`isbn:${isbn}`]), [byTitle, 'es'], [byTitle]];
+    for (const [q, lang] of queries) {
+      let match;
+      try {
+        [match] = await googleBooksSearch(env, q, 1, lang);
+      } catch {
+        break;
+      }
+      if (!match) continue;
+      result.coverUrl ||= match.coverUrl;
+      d.pages ||= match.details.pages;
+      if (!d.genres?.length) d.genres = match.details.genres;
+      d.score ??= match.details.score;
+      if (match.details.synopsis) synopses.push(match.details.synopsis);
+      result.year ||= match.year;
+      if (complete()) break;
     }
-    if (!match) continue;
-    result.coverUrl ||= match.coverUrl;
-    d.pages ||= match.details.pages;
-    if (!d.genres?.length) d.genres = match.details.genres;
-    d.score ??= match.details.score;
-    result.year ||= match.year;
-    if (complete()) break;
   }
+  d.synopsis = synopses.find(looksSpanish) || synopses[0] || '';
   return result;
 }
 

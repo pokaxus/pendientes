@@ -156,7 +156,8 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
   }
 
   const fields = DETAIL_FIELDS[category];
-  const basicFields = fields.filter((d) => d.type !== 'scale' && d.type !== 'options');
+  const basicFields = fields.filter((d) => !['scale', 'options', 'longtext'].includes(d.type));
+  const longFields = fields.filter((d) => d.type === 'longtext');
   const scaleFields = fields.filter((d) => d.type === 'scale');
   const optionFields = fields.filter((d) => d.type === 'options');
 
@@ -246,6 +247,13 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
                 </label>
               ))}
             </div>
+
+            {longFields.map((d) => (
+              <label key={d.key} className="field">
+                <span>{d.label}</span>
+                <textarea rows="4" value={f.details[d.key]} onChange={setDetail(d.key)} />
+              </label>
+            ))}
 
             {scaleFields.length > 0 && (
               <fieldset className="field scales">

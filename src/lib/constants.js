@@ -69,8 +69,19 @@ export const DETAIL_FIELDS = {
   libros: [
     { key: 'author', label: 'Autor', type: 'text' },
     { key: 'pages', label: 'Páginas', type: 'number' },
+    { key: 'chapters', label: 'Capítulos', type: 'number' },
     SCORE,
     GENRES,
+    { key: 'synopsis', label: 'Sinopsis', type: 'longtext' },
+    // Características del libro, de 1 a 10 (manuales)
+    { key: 'readingComplexity', label: 'Complejidad de lectura', type: 'scale' },
+    { key: 'pace', label: 'Ritmo', type: 'scale' },
+    { key: 'dialogue', label: 'Diálogos', type: 'scale' },
+    { key: 'descriptiveness', label: 'Descriptividad', type: 'scale' },
+    { key: 'action', label: 'Acción', type: 'scale' },
+    { key: 'humor', label: 'Humor', type: 'scale' },
+    { key: 'characters', label: 'Personajes', type: 'scale' },
+    { key: 'hookiness', label: 'Enganche', type: 'scale' },
   ],
 };
 
