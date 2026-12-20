@@ -126,9 +126,8 @@ export default function App() {
         <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">TMDB</a>,{' '}
         <a href="https://www.igdb.com" target="_blank" rel="noreferrer">IGDB</a>,{' '}
         <a href="https://openlibrary.org" target="_blank" rel="noreferrer">Open Library</a> y{' '}
-        <a href="https://books.google.com" target="_blank" rel="noreferrer">Google Books</a>, sinopsis de{' '}
-        <a href="https://es.wikipedia.org" target="_blank" rel="noreferrer">Wikipedia</a> (CC BY-SA) y etiquetas de
-        Steam vía <a href="https://steamspy.com" target="_blank" rel="noreferrer">SteamSpy</a>.
+        <a href="https://books.google.com" target="_blank" rel="noreferrer">Google Books</a>; etiquetas de Steam
+        vía <a href="https://steamspy.com" target="_blank" rel="noreferrer">SteamSpy</a>.
         Este producto usa la API de TMDB, pero TMDB no lo respalda ni certifica.
       </footer>
 

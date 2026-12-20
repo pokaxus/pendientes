@@ -446,49 +446,6 @@ async function searchBooks(env, query) {
   return googleBooksSearch(env, query);
 }
 
-const plain = (t) =>
-  String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-
-// Resumen del artículo de la Wikipedia en español sobre el libro, si lo hay.
-// Vale un artículo cuyo título coincide con el del libro, o uno que nombra al autor al principio
-// sin ser el artículo del propio autor.
-async function wikipediaSynopsis(title, author) {
-  const surnames = String(author || '')
-    .split(',')
-    .map((a) => plain(a).split(' ').pop())
-    .filter((x) => x && x.length > 2);
-  const api = 'https://es.wikipedia.org/w/api.php';
-  const headers = { 'User-Agent': USER_AGENT };
-  const query = (params) => {
-    const url = new URL(api);
-    for (const [k, v] of Object.entries({ ...params, action: 'query', format: 'json' })) url.searchParams.set(k, v);
-    return getJson(url, { headers });
-  };
-  try {
-    const found = (await query({ list: 'search', srsearch: `${title} ${surnames[surnames.length - 1] || ''}`.trim(), srlimit: '6' })).query?.search || [];
-    if (!found.length) return '';
-    const data = await query({ prop: 'extracts', exintro: '1', explaintext: '1', exlimit: '6', redirects: '1', titles: found.map((f) => f.title).join('|') });
-    // Las redirecciones cambian el título: se sigue el rastro para emparejar
-    const redirect = Object.fromEntries((data.query?.redirects || []).map((r) => [r.from, r.to]));
-    const pages = Object.values(data.query?.pages || {});
-    for (const f of found) {
-      const name = redirect[f.title] || f.title;
-      const text = pages.find((p) => p.title === name)?.extract || '';
-      if (text.length < 80) continue;
-      const pageTitle = plain(name);
-      if (pageTitle === plain(title)) return cleanSynopsis(text);
-      const isAuthorPage = surnames.some((x) => pageTitle.split(' ').includes(x));
-      const start = plain(text.slice(0, 500));
-      const namesAuthor = surnames.some((x) => start.includes(x));
-      const isBook = /\b(novela|libro|obra|ensayo|saga|cuento|relato|poemario)\b/.test(start);
-      if (!isAuthorPage && namesAuthor && isBook) return cleanSynopsis(text);
-    }
-  } catch {
-    // Sin Wikipedia no pasa nada: se usa la sinopsis que haya
-  }
-  return '';
-}
-
 // Completa géneros, nota y sinopsis con la obra de Open Library, y lo que falte con Google Books.
 // De las sinopsis encontradas se prefiere una en español.
 async function bookDetails(env, book) {
@@ -526,10 +483,6 @@ async function bookDetails(env, book) {
       result.year ||= match.year;
       if (complete()) break;
     }
-  }
-  if (!hasSpanish()) {
-    const wiki = await wikipediaSynopsis(book.title, book.details?.author);
-    if (wiki) synopses.push(wiki);
   }
   d.synopsis = synopses.find(looksSpanish) || synopses[0] || '';
   // Características estimadas con los géneros y las páginas (solo las que tengan pistas)
