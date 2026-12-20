@@ -3,8 +3,8 @@
 // Las claves privadas (TMDB, IGDB, Google Books) van SOLO en la Edge Function.
 //
 // Pega aquí tus valores (ver CONFIGURACION.md, paso 1):
-const PROJECT_URL = ''; // p. ej. 'https://abcdefghijkl.supabase.co'
-const PUBLISHABLE_KEY = ''; // la "publishable key" (sb_publishable_…) o la "anon key"
+const PROJECT_URL = 'https://fugnxfhwnxxocgsgmxem.supabase.co';
+const PUBLISHABLE_KEY = 'sb_publishable_vBUHMVivb4627Ym0UF35Qw_cQZHirYW';
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || PROJECT_URL;
 export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY || PUBLISHABLE_KEY;
