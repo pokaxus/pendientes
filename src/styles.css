@@ -554,18 +554,21 @@ a.cork-label:hover { transform: rotate(0deg) scale(1.03); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 /* ---------- Escalas 1-10 y opciones del formulario ---------- */
-.scales { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0.45rem 1.25rem; }
-.scales legend { margin-bottom: 0.35rem; }
-.scale { display: flex; flex-direction: column; gap: 0.2rem; }
+.scales { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.35rem 1.25rem; }
+.scales legend { margin-bottom: 0.2rem; }
+.scales-hint { grid-column: 1 / -1; margin: 0 0 0.3rem; }
+.scale { display: flex; flex-direction: column; gap: 0.1rem; }
 .scale-label { font-size: 0.85rem; color: var(--muted); }
-.scale-steps { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
-.scale-step {
-  min-width: 0; height: 1.75rem; padding: 0; font-size: 0.78rem; cursor: pointer;
-  border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--muted);
+.scale-controls { display: flex; align-items: center; gap: 0.5rem; }
+.scale-controls input[type='range'] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.scale-empty input[type='range'] { opacity: 0.35; filter: grayscale(1); }
+.field .scale-num { width: 4.2rem; flex: none; padding: 0.3rem 0.4rem; text-align: center; }
+.scale-clear {
+  flex: none; width: 1.7rem; height: 1.7rem; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 1rem; line-height: 1;
 }
-.scale-step:hover { border-color: var(--accent); color: var(--text); }
-.scale-step.filled { background: color-mix(in srgb, var(--accent) 35%, var(--surface)); color: var(--text); border-color: transparent; }
-.scale-step.current { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.scale-clear:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+.scale-clear:disabled { visibility: hidden; }
 .option-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .option-chip {
   display: inline-flex; align-items: center; padding: 0.3rem 0.7rem; border-radius: 999px; cursor: pointer;

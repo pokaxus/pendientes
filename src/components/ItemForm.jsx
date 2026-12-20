@@ -9,29 +9,48 @@ import MediaSearch from './MediaSearch.jsx';
 import { ActionButtons, useItemActions } from './ItemCard.jsx';
 import { fetchDetails, SOURCE_LABEL } from '../lib/media.js';
 
+const SCALE_KEYS = new Set(
+  Object.values(DETAIL_FIELDS).flat().filter((f) => f.type === 'scale').map((f) => f.key),
+);
 const str = (v) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
 const listOf = (text) => String(text ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 
-// Escala de 1 a 10 con botones; pulsar el valor marcado lo borra
+// Escala de 0 a 100: barra deslizante y casilla numérica. Vacía hasta que se toca.
 function ScaleInput({ label, value, onChange }) {
-  const current = Number(value) || 0;
+  const empty = value === '' || value == null;
   return (
-    <div className="scale" role="radiogroup" aria-label={label}>
+    <div className={`scale${empty ? ' scale-empty' : ''}`}>
       <span className="scale-label">{label}</span>
-      <span className="scale-steps">
-        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={current === n}
-            aria-label={`${label}: ${n}`}
-            className={`scale-step${n <= current ? ' filled' : ''}${current === n ? ' current' : ''}`}
-            onClick={() => onChange(current === n ? '' : String(n))}
-          >
-            {n}
-          </button>
-        ))}
+      <span className="scale-controls">
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          value={empty ? 50 : value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={label}
+        />
+        <input
+          type="number"
+          className="scale-num"
+          min="0"
+          max="100"
+          value={empty ? '' : value}
+          placeholder="—"
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={`${label} (número)`}
+        />
+        <button
+          type="button"
+          className="scale-clear"
+          onClick={() => onChange('')}
+          disabled={empty}
+          aria-label={`Borrar ${label}`}
+          title="Borrar"
+        >
+          ×
+        </button>
       </span>
     </div>
   );
@@ -84,7 +103,9 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
       setF((s) => {
         const details = { ...s.details };
         for (const [k, v] of Object.entries(d.details || {})) {
-          if (k in details && v != null && str(v) !== '') details[k] = str(v);
+          if (!(k in details) || v == null || str(v) === '') continue;
+          if (SCALE_KEYS.has(k) && details[k] !== '') continue;
+          details[k] = str(v);
         }
         return {
           ...s,
@@ -257,7 +278,10 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
 
             {scaleFields.length > 0 && (
               <fieldset className="field scales">
-                <legend>Cómo es (de 1 a 10)</legend>
+                <legend>Cómo es (de 0 a 100)</legend>
+                <p className="muted small scales-hint">
+                  Los valores automáticos son una estimación a partir de {category === 'libros' ? 'sus géneros' : 'las etiquetas de Steam o IGDB'}. Ajústalos a tu gusto.
+                </p>
                 {scaleFields.map((d) => (
                   <ScaleInput
                     key={d.key}

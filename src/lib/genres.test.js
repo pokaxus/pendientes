@@ -9,13 +9,13 @@ describe('géneros y nota media', () => {
     expect(cleanList(undefined)).toEqual([]);
   });
 
-  it('acota la nota media a 0-10 con un decimal', () => {
-    expect(cleanDetails('peliculas', { score: '7.86', genres: 'Drama' })).toEqual({
+  it('acota la nota media a 0-100 sin decimales', () => {
+    expect(cleanDetails('peliculas', { score: '78.6', genres: 'Drama' })).toEqual({
       durationMin: null,
-      score: 7.9,
+      score: 79,
       genres: ['Drama'],
     });
-    expect(cleanDetails('series', { score: 42 }).score).toBe(10);
+    expect(cleanDetails('series', { score: 420 }).score).toBe(100);
     expect(cleanDetails('libros', { score: '' }).score).toBeNull();
     expect(cleanDetails('videojuegos', { score: 8, genres: 'x' })).toMatchObject({ score: 8, genres: ['X'] });
   });

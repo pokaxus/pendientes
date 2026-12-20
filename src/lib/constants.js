@@ -21,8 +21,8 @@ export const STATUS_LABEL = {
   abandonada: 'Abandonada',
 };
 
-// Nota media del público (0-10, un decimal) y géneros (lista de textos)
-const SCORE = { key: 'score', label: 'Nota media (0-10)', type: 'number', max: 10, decimals: 1 };
+// Nota media del público (0-100) y géneros (lista de textos)
+const SCORE = { key: 'score', label: 'Nota media (0-100)', type: 'number', max: 100, decimals: 0 };
 const GENRES = { key: 'genres', label: 'Géneros (separados por comas)', type: 'list' };
 
 // Campos editables específicos de cada categoría (además de título, año y portada)
@@ -42,7 +42,7 @@ export const DETAIL_FIELDS = {
     SCORE,
     GENRES,
     { key: 'platforms', label: 'Plataformas disponibles (separadas por comas)', type: 'list' },
-    // Características del juego, de 1 a 10 (manuales)
+    // Características del juego, de 0 a 100 (estimadas con etiquetas de Steam o IGDB, editables)
     { key: 'intensity', label: 'Intensidad', type: 'scale' },
     { key: 'difficulty', label: 'Dificultad', type: 'scale' },
     { key: 'narrative', label: 'Carga narrativa', type: 'scale' },
@@ -73,7 +73,7 @@ export const DETAIL_FIELDS = {
     SCORE,
     GENRES,
     { key: 'synopsis', label: 'Sinopsis', type: 'longtext' },
-    // Características del libro, de 1 a 10 (manuales)
+    // Características del libro, de 0 a 100 (estimadas con sus géneros, editables)
     { key: 'readingComplexity', label: 'Complejidad de lectura', type: 'scale' },
     { key: 'pace', label: 'Ritmo', type: 'scale' },
     { key: 'dialogue', label: 'Diálogos', type: 'scale' },

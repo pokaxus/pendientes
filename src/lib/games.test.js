@@ -7,8 +7,8 @@ describe('datos de videojuegos', () => {
     const d = cleanDetails('videojuegos', {
       platform: ' PC ',
       price: '19.999',
-      difficulty: '7.6',
-      combat: 15,
+      difficulty: '76.4',
+      combat: 150,
       pace: 0,
       narrative: '',
       progression: 'Mundo abierto, Metroidvania',
@@ -17,9 +17,9 @@ describe('datos de videojuegos', () => {
     });
     expect(d.platform).toBe('PC');
     expect(d.price).toBe(20);
-    expect(d.difficulty).toBe(8);
-    expect(d.combat).toBe(10);
-    expect(d.pace).toBe(1);
+    expect(d.difficulty).toBe(76);
+    expect(d.combat).toBe(100);
+    expect(d.pace).toBe(0);
     expect(d.narrative).toBeNull();
     expect(d.progression).toEqual(['Mundo abierto', 'Metroidvania']);
     expect(d.saveType).toEqual(['Automático']);
@@ -46,18 +46,25 @@ describe('IGDB', () => {
       }
       if (u.endsWith('/game_time_to_beats')) return json([{ normally: 22 * 3600 }]);
       if (u.endsWith('/external_games')) return json([{ uid: '1145360', category: 1 }]);
+      if (u.includes('steamspy.com')) return json({ tags: { Roguelite: 900, Action: 800, Difficult: 500, 'Procedural Generation': 300, 'Story Rich': 100 } });
       if (u.includes('store.steampowered.com')) {
         return json({ 1145360: { success: true, data: { is_free: false, price_overview: { currency: 'EUR', final: 2450 } } } });
       }
       throw new Error('inesperado ' + u);
     });
     const r = await handle({ action: 'details', category: 'videojuegos', id: '7' }, { IGDB_CLIENT_ID: 'a', IGDB_CLIENT_SECRET: 'b' });
-    expect(r.details).toEqual({
+    expect(r.details).toMatchObject({
       hoursToBeat: 22,
       price: 24.5,
-      score: 9.3,
+      score: 93,
       genres: ['Rol', 'Indie', 'Acción'],
       platforms: ['PC', 'Nintendo Switch'],
     });
+    // Escalas estimadas con las etiquetas de Steam: roguelite difícil y de acción
+    expect(r.details.randomness).toBeGreaterThan(80);
+    expect(r.details.difficulty).toBeGreaterThan(70);
+    expect(r.details.combat).toBeGreaterThan(70);
+    expect(r.details.linearity).toBeLessThan(50);
+    expect(r.details.complexity).toBeUndefined(); // sin pistas, sin valor
   });
 });

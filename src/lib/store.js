@@ -1,6 +1,7 @@
 // Almacén local (localStorage) que además anota qué hay que subir a Supabase.
 // La app funciona igual sin conexión; la sincronización está en sync.js.
 import { useSyncExternalStore } from 'react';
+import { migrateItem } from './rules.js';
 
 const KEY = 'pendientes.v1';
 
@@ -9,7 +10,7 @@ function load() {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) || 'null');
     return {
-      items: Array.isArray(data?.items) ? data.items : [],
+      items: Array.isArray(data?.items) ? data.items.map(migrateItem) : [],
       tombstones: data?.tombstones && typeof data.tombstones === 'object' ? data.tombstones : {},
       dirty: Array.isArray(data?.dirty) ? data.dirty : [],
       syncedUserId: data?.syncedUserId ?? null,
@@ -93,7 +94,7 @@ export const store = {
       if (row.deleted) {
         if (local) items.delete(row.id);
       } else {
-        items.set(row.id, row.data);
+        items.set(row.id, migrateItem(row.data));
       }
       delete tombstones[row.id];
       dirty.delete(row.id);

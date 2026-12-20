@@ -11,6 +11,8 @@ export class ProviderError extends Error {
 
 const USER_AGENT = 'Pendientes/1.0 (app personal)';
 
+import { estimateBook, estimateGame, igdbTagWeights, steamTagWeights } from './estimates.js';
+
 async function getJson(url, init = {}) {
   let res;
   try {
@@ -25,7 +27,6 @@ async function getJson(url, init = {}) {
 }
 
 const yearOf = (date) => (date ? Number(String(date).slice(0, 4)) || null : null);
-const round1 = (n) => Math.round(n * 10) / 10;
 const requireEnv = (env, key) => {
   if (!env[key]) throw new ProviderError(`Falta configurar ${key} en la función`, 500);
   return env[key];
@@ -47,7 +48,8 @@ const TV_GENRES_ES = {
   Talk: 'Entrevistas',
 };
 const tmdbGenres = (genres) => (genres || []).map((g) => TV_GENRES_ES[g.name] || g.name).filter(Boolean);
-const tmdbScore = (x) => (x.vote_count > 0 && x.vote_average ? round1(x.vote_average) : null);
+// Las notas se guardan sobre 100
+const tmdbScore = (x) => (x.vote_count > 0 && x.vote_average ? Math.round(x.vote_average * 10) : null);
 
 function tmdb(env, path, params = {}) {
   const token = requireEnv(env, 'TMDB_TOKEN');
@@ -221,19 +223,37 @@ const gameGenres = (g) =>
 const PLATFORM_NAMES = { 'PC (Microsoft Windows)': 'PC', 'Xbox Series X|S': 'Xbox Series' };
 const gamePlatforms = (g) => (g.platforms || []).map((p) => PLATFORM_NAMES[p.name] || p.name).filter(Boolean);
 
-// Precio actual en Steam (España), si el juego está allí. Devuelve null si no se sabe.
-async function steamPrice(external) {
+// Identificador de Steam del juego, si IGDB lo conoce
+function steamAppId(external) {
   const ext = (external || []).find((e) => e.category === 1 || e.external_game_source === 1);
-  if (!ext?.uid || !/^\d+$/.test(ext.uid)) return null;
+  return ext?.uid && /^\d+$/.test(ext.uid) ? ext.uid : null;
+}
+
+// Precio actual en Steam (España), si el juego está allí. Devuelve null si no se sabe.
+async function steamPrice(appId) {
+  if (!appId) return null;
   try {
-    const url = `https://store.steampowered.com/api/appdetails?appids=${ext.uid}&cc=es&l=spanish&filters=price_overview,basic`;
-    const data = (await getJson(url, { headers: { 'User-Agent': USER_AGENT } }))[ext.uid];
+    const url = `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=es&l=spanish&filters=price_overview,basic`;
+    const data = (await getJson(url, { headers: { 'User-Agent': USER_AGENT } }))[appId];
     if (!data?.success) return null;
     if (data.data?.is_free) return 0;
     const p = data.data?.price_overview;
     return p?.currency === 'EUR' ? p.final / 100 : null;
   } catch {
     return null;
+  }
+}
+
+// Etiquetas que votan los jugadores en Steam, con su número de votos (SteamSpy, gratis)
+async function steamTags(appId) {
+  if (!appId) return {};
+  try {
+    const data = await getJson(`https://steamspy.com/api.php?request=appdetails&appid=${appId}`, {
+      headers: { 'User-Agent': USER_AGENT },
+    });
+    return data?.tags && !Array.isArray(data.tags) ? data.tags : {};
+  } catch {
+    return {};
   }
 }
 
@@ -254,6 +274,11 @@ async function gameDetails(env, id) {
   if (!g) throw new ProviderError('Juego no encontrado', 404);
   const t = times[0] || {};
   const seconds = t.normally || t.hastily || t.completely; // IGDB da segundos
+  const appId = steamAppId(external);
+  const [price, votes] = await Promise.all([steamPrice(appId), steamTags(appId)]);
+  // Características estimadas: con las etiquetas de Steam si las hay; si no, con IGDB
+  const steam = steamTagWeights(votes);
+  const estimates = estimateGame(Object.keys(steam).length ? steam : igdbTagWeights(g));
   return {
     source: 'igdb',
     externalId: String(g.id),
@@ -262,10 +287,11 @@ async function gameDetails(env, id) {
     coverUrl: igdbCover(g.cover),
     details: {
       hoursToBeat: seconds ? Math.max(1, Math.round(seconds / 3600)) : null,
-      price: await steamPrice(external),
-      score: g.total_rating_count > 0 && g.total_rating ? round1(g.total_rating / 10) : null,
+      price,
+      score: g.total_rating_count > 0 && g.total_rating ? Math.round(g.total_rating) : null,
       genres: gameGenres(g),
       platforms: gamePlatforms(g),
+      ...estimates,
     },
   };
 }
@@ -352,7 +378,7 @@ async function openLibraryWork(key) {
   const r = ratings.summary || {};
   return {
     genres: bookGenres(work.subjects),
-    score: r.count > 0 && r.average ? round1(r.average * 2) : null, // de 1-5 a 0-10
+    score: r.count > 0 && r.average ? Math.round(r.average * 20) : null, // de 1-5 a 0-100
     synopsis: cleanSynopsis(work.description),
   };
 }
@@ -401,7 +427,7 @@ async function googleBooksSearch(env, q, max = 12, lang = '') {
       details: {
         author,
         pages: v.pageCount || null,
-        score: v.ratingsCount > 0 && v.averageRating ? round1(v.averageRating * 2) : null,
+        score: v.ratingsCount > 0 && v.averageRating ? Math.round(v.averageRating * 20) : null,
         genres: bookGenres(v.categories),
         synopsis: cleanSynopsis(v.description),
       },
@@ -418,6 +444,49 @@ async function searchBooks(env, query) {
   }
   if (results.length) return results;
   return googleBooksSearch(env, query);
+}
+
+const plain = (t) =>
+  String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+// Resumen del artículo de la Wikipedia en español sobre el libro, si lo hay.
+// Vale un artículo cuyo título coincide con el del libro, o uno que nombra al autor al principio
+// sin ser el artículo del propio autor.
+async function wikipediaSynopsis(title, author) {
+  const surnames = String(author || '')
+    .split(',')
+    .map((a) => plain(a).split(' ').pop())
+    .filter((x) => x && x.length > 2);
+  const api = 'https://es.wikipedia.org/w/api.php';
+  const headers = { 'User-Agent': USER_AGENT };
+  const query = (params) => {
+    const url = new URL(api);
+    for (const [k, v] of Object.entries({ ...params, action: 'query', format: 'json' })) url.searchParams.set(k, v);
+    return getJson(url, { headers });
+  };
+  try {
+    const found = (await query({ list: 'search', srsearch: `${title} ${surnames[surnames.length - 1] || ''}`.trim(), srlimit: '6' })).query?.search || [];
+    if (!found.length) return '';
+    const data = await query({ prop: 'extracts', exintro: '1', explaintext: '1', exlimit: '6', redirects: '1', titles: found.map((f) => f.title).join('|') });
+    // Las redirecciones cambian el título: se sigue el rastro para emparejar
+    const redirect = Object.fromEntries((data.query?.redirects || []).map((r) => [r.from, r.to]));
+    const pages = Object.values(data.query?.pages || {});
+    for (const f of found) {
+      const name = redirect[f.title] || f.title;
+      const text = pages.find((p) => p.title === name)?.extract || '';
+      if (text.length < 80) continue;
+      const pageTitle = plain(name);
+      if (pageTitle === plain(title)) return cleanSynopsis(text);
+      const isAuthorPage = surnames.some((x) => pageTitle.split(' ').includes(x));
+      const start = plain(text.slice(0, 500));
+      const namesAuthor = surnames.some((x) => start.includes(x));
+      const isBook = /\b(novela|libro|obra|ensayo|saga|cuento|relato|poemario)\b/.test(start);
+      if (!isAuthorPage && namesAuthor && isBook) return cleanSynopsis(text);
+    }
+  } catch {
+    // Sin Wikipedia no pasa nada: se usa la sinopsis que haya
+  }
+  return '';
 }
 
 // Completa géneros, nota y sinopsis con la obra de Open Library, y lo que falte con Google Books.
@@ -458,7 +527,13 @@ async function bookDetails(env, book) {
       if (complete()) break;
     }
   }
+  if (!hasSpanish()) {
+    const wiki = await wikipediaSynopsis(book.title, book.details?.author);
+    if (wiki) synopses.push(wiki);
+  }
   d.synopsis = synopses.find(looksSpanish) || synopses[0] || '';
+  // Características estimadas con los géneros y las páginas (solo las que tengan pistas)
+  for (const [k, v] of Object.entries(estimateBook(d.genres, d.pages))) d[k] ??= v;
   return result;
 }
 

@@ -80,7 +80,7 @@ function cleanField(f, v) {
   if (f.type === 'list' || f.type === 'options') return cleanList(v);
   if (f.type === 'scale') {
     const s = cleanNumber(v);
-    return s == null ? null : Math.min(10, Math.max(1, Math.round(s)));
+    return s == null ? null : Math.min(100, Math.max(0, Math.round(s)));
   }
   let n = cleanNumber(v);
   if (n == null) return null;
@@ -167,6 +167,7 @@ export function createItem(items, draft, level) {
     rating: null,
     notes: '',
     reason: '',
+    scale: 100,
     addedAt: draft.addedAt || t,
     updatedAt: t,
     completedAt: null,
@@ -322,6 +323,20 @@ export function deleteItem(items, id) {
   return items.filter((i) => i.id !== id);
 }
 
+// Las notas medias (antes 0-10) y las características (antes 1-10) pasan a 0-100.
+// Las entradas ya convertidas llevan scale: 100. No cambia updatedAt: cada dispositivo
+// convierte lo que lee, así que da igual quién tenga la versión antigua.
+export function migrateItem(item) {
+  if (!item || item.scale === 100) return item;
+  const details = { ...item.details };
+  const scaleKeys = (DETAIL_FIELDS[item.category] || []).filter((f) => f.type === 'scale').map((f) => f.key);
+  if (typeof details.score === 'number' && details.score <= 10) details.score = Math.round(details.score * 10);
+  for (const k of scaleKeys) {
+    if (typeof details[k] === 'number' && details[k] <= 10) details[k] = details[k] * 10;
+  }
+  return { ...item, details, scale: 100 };
+}
+
 // Comprueba un fichero de copia de seguridad antes de importarlo
 export function validateImport(data) {
   const list = Array.isArray(data) ? data : data?.items;
@@ -331,5 +346,5 @@ export function validateImport(data) {
       throw new RuleError('El fichero tiene entradas con un formato no válido.');
     }
   }
-  return list;
+  return list.map(migrateItem);
 }

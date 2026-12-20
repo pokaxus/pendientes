@@ -8,8 +8,8 @@ describe('libros', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('guarda sinopsis, capítulos y escalas', () => {
-    const d = cleanDetails('libros', { synopsis: '  Texto  ', chapters: '32', hookiness: '9', humor: 0 });
-    expect(d).toMatchObject({ synopsis: 'Texto', chapters: 32, hookiness: 9, humor: 1, dialogue: null });
+    const d = cleanDetails('libros', { synopsis: '  Texto  ', chapters: '32', hookiness: '87', humor: -5, action: '0' });
+    expect(d).toMatchObject({ synopsis: 'Texto', chapters: 32, hookiness: 87, humor: null, action: 0, dialogue: null });
   });
 
   it('limpia el formato de Open Library', () => {
@@ -33,7 +33,27 @@ describe('libros', () => {
     });
     const book = { source: 'openlibrary', externalId: '/works/OL1W', title: 'Dune', coverUrl: 'x', isbn: ['123'], details: { author: 'Frank Herbert', pages: 600 } };
     const r = await handle({ action: 'details', category: 'libros', book }, {});
-    expect(r.details).toMatchObject({ genres: ['Ciencia ficción'], score: 8.6, synopsis: 'La historia de Paul Atreides en el planeta desierto.' });
+    expect(r.details).toMatchObject({ genres: ['Ciencia ficción'], score: 86, synopsis: 'La historia de Paul Atreides en el planeta desierto.' });
     expect(urls.some((u) => u.includes('langRestrict=es'))).toBe(true);
+  });
+});
+
+describe('estimaciones y conversión a 0-100', () => {
+  it('estima escalas de libros solo con géneros', async () => {
+    const { estimateBook } = await import('../../supabase/functions/media/estimates.js');
+    expect(estimateBook([], 300)).toEqual({});
+    const e = estimateBook(['Thriller', 'Humor'], 220);
+    expect(e.hookiness).toBeGreaterThan(70);
+    expect(e.humor).toBeGreaterThan(70);
+    expect(e.dialogue).toBeUndefined();
+  });
+
+  it('convierte las entradas antiguas una sola vez', async () => {
+    const { migrateItem } = await import('./rules.js');
+    const old = { id: 'x', category: 'videojuegos', details: { score: 8.7, difficulty: 7, combat: null, price: 5 } };
+    const m = migrateItem(old);
+    expect(m.details).toMatchObject({ score: 87, difficulty: 70, combat: null, price: 5 });
+    expect(m.scale).toBe(100);
+    expect(migrateItem(m)).toBe(m);
   });
 });

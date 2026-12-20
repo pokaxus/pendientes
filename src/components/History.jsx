@@ -27,17 +27,21 @@ const SORTS = {
   },
 };
 
-const MIN_SCORES = [5, 6, 7, 7.5, 8, 8.5, 9];
+const MIN_SCORES = [50, 60, 70, 75, 80, 85, 90];
 const genresOf = (item) => (Array.isArray(item.details?.genres) ? item.details.genres : []);
 
 // Entradas vinculadas a un servicio a las que aún les faltan géneros y nota
 const needsGenres = (i) =>
   HAS_GENRES.has(i.category) &&
   i.source &&
-  ((!genresOf(i).length && i.details?.score == null) || (i.category === 'libros' && !i.details?.synopsis));
+  ((!genresOf(i).length && i.details?.score == null) ||
+    (i.category === 'libros' && !i.details?.synopsis) ||
+    (i.category === 'videojuegos' && !hasScales(i)));
 
 // Datos automáticos que el botón de completar rellena si están vacíos
-const FILL_KEYS = ['genres', 'score', 'platforms', 'price', 'synopsis'];
+const SCALE_FIELD_KEYS = Object.values(DETAIL_FIELDS).flat().filter((f) => f.type === 'scale').map((f) => f.key);
+const FILL_KEYS = ['genres', 'score', 'platforms', 'price', 'synopsis', ...new Set(SCALE_FIELD_KEYS)];
+const hasScales = (i) => (DETAIL_FIELDS[i.category] || []).some((f) => f.type === 'scale' && i.details?.[f.key] != null);
 const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
 
 // Plataforma elegida y disponibles de un juego
@@ -247,8 +251,8 @@ export default function History() {
               <>
                 <input
                   type="number"
-                  min={rangeField.type === 'scale' ? 1 : 0}
-                  max={rangeField.type === 'scale' ? 10 : undefined}
+                  min={0}
+                  max={rangeField.type === 'scale' ? 100 : undefined}
                   placeholder="mín."
                   value={range.min}
                   onChange={(e) => setRange((r) => ({ ...r, min: e.target.value }))}
@@ -256,8 +260,8 @@ export default function History() {
                 />
                 <input
                   type="number"
-                  min={rangeField.type === 'scale' ? 1 : 0}
-                  max={rangeField.type === 'scale' ? 10 : undefined}
+                  min={0}
+                  max={rangeField.type === 'scale' ? 100 : undefined}
                   placeholder="máx."
                   value={range.max}
                   onChange={(e) => setRange((r) => ({ ...r, max: e.target.value }))}
