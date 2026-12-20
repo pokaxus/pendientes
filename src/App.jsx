@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppContext } from './AppContext.js';
+import { useItems } from './lib/store.js';
+import { RuleError } from './lib/rules.js';
+import { CATEGORIES, CATEGORY_BY_ID } from './lib/constants.js';
+import Board from './components/Board.jsx';
+import Summary from './components/Summary.jsx';
+import History from './components/History.jsx';
+import ItemForm from './components/ItemForm.jsx';
+import { CompleteDialog, AbandonDialog, PromoteDialog } from './components/ActionDialogs.jsx';
+
+// Rutas con hash: #/ (resumen), #/c/<categoría>, #/historial
+function parseHash() {
+  const [, view, arg] = window.location.hash.replace(/^#/, '').split('/');
+  if (view === 'historial') return { view: 'historial' };
+  if (view === 'c' && CATEGORY_BY_ID[arg]) return { view: 'categoria', category: arg };
+  return { view: 'resumen' };
+}
+
+export default function App() {
+  const { items, apply } = useItems();
+  const [route, setRoute] = useState(parseHash);
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    const onHash = () => setRoute(parseHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const notify = useCallback((text, kind = 'ok') => {
+    setToast({ text, kind, key: Date.now() });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), toast.kind === 'error' ? 4500 : 2500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // Ejecuta una acción de reglas; devuelve true si se aplicó
+  const act = useCallback(
+    (fn, okMessage) => {
+      try {
+        apply(fn);
+        if (okMessage) notify(okMessage);
+        return true;
+      } catch (e) {
+        if (!(e instanceof RuleError)) throw e;
+        notify(e.message, 'error');
+        return false;
+      }
+    },
+    [apply, notify],
+  );
+
+  const close = useCallback(() => setModal(null), []);
+  const ctx = useMemo(() => ({ items, act, open: setModal, notify }), [items, act, notify]);
+
+  const item = modal?.id ? items.find((i) => i.id === modal.id) : null;
+
+  return (
+    <AppContext.Provider value={ctx}>
+      <header className="topbar">
+        <a className="brand" href="#/">Pendientes</a>
+        <nav className="mainnav">
+          <a href="#/" className={route.view !== 'historial' ? 'active' : ''}>Tablero</a>
+          <a href="#/historial" className={route.view === 'historial' ? 'active' : ''}>Historial</a>
+        </nav>
+      </header>
+
+      {route.view !== 'historial' && (
+        <nav className="cattabs" aria-label="Categorías">
+          <a href="#/" className={route.view === 'resumen' ? 'active' : ''}>Resumen</a>
+          {CATEGORIES.map((c) => (
+            <a key={c.id} href={`#/c/${c.id}`} className={route.category === c.id ? 'active' : ''}>
+              <span aria-hidden="true">{c.icon}</span> {c.label}
+            </a>
+          ))}
+        </nav>
+      )}
+
+      <main className="content">
+        {route.view === 'resumen' && <Summary />}
+        {route.view === 'categoria' && <Board category={route.category} />}
+        {route.view === 'historial' && <History />}
+      </main>
+
+      {modal?.type === 'add' && (
+        <ItemForm mode="add" category={modal.category} defaultLevel={modal.level} onClose={close} />
+      )}
+      {modal?.type === 'edit' && item && <ItemForm mode="edit" item={item} onClose={close} />}
+      {modal?.type === 'complete' && item && <CompleteDialog item={item} onClose={close} />}
+      {modal?.type === 'abandon' && item && <AbandonDialog item={item} onClose={close} />}
+      {modal?.type === 'promote' && <PromoteDialog category={modal.category} onClose={close} />}
+
+      {toast && (
+        <div key={toast.key} className={`toast toast-${toast.kind}`} role="status">
+          {toast.text}
+        </div>
+      )}
+    </AppContext.Provider>
+  );
+}
