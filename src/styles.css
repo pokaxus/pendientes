@@ -212,6 +212,144 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pick-list button:hover { border-color: var(--accent); }
 .pick-list button > span { display: flex; flex-direction: column; }
 
+/* ---------- Tablón de corcho ---------- */
+:root {
+  --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --ink: #2b1a0e;
+  --cork-base: #c4935f;
+  /* Grano del corcho: ruido SVG oscuro + claro sobre un color base */
+  --cork-texture:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .19 0 0 0 0 .08 1.6 0 0 0 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='2' stitchTiles='stitch' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .8 0 0 0 0 .6 0 1.5 0 0 -.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  --wood:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(88deg, rgba(255, 220, 170, 0.07) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #8a5a32, #6b4220);
+}
+.content-resumen, .content-categoria { max-width: 1280px; }
+
+.cork-frame {
+  background: var(--wood);
+  padding: 14px;
+  border-radius: 8px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 2px 0 rgba(255, 230, 190, 0.2);
+}
+.cork {
+  position: relative;
+  background: var(--cork-texture), radial-gradient(ellipse at 30% 20%, #d4a673, transparent 70%), var(--cork-base);
+  box-shadow: inset 0 0 18px rgba(60, 30, 5, 0.55), inset 0 0 2px rgba(0, 0, 0, 0.6);
+  color: var(--ink);
+  border-radius: 2px;
+}
+/* Los listones de madera que dividen las 4 secciones son el hueco de la rejilla */
+.cork-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) {
+  .cork-grid { grid-template-columns: 1fr; }
+  .cork-frame { padding: 10px; margin: 0 -0.5rem; }
+}
+.cork-section { padding: 1.1rem 1.1rem 1.3rem; display: flex; flex-direction: column; gap: 0.35rem; }
+
+/* Etiqueta de papel con cinta adhesiva */
+.cork-label {
+  position: relative; align-self: flex-start; display: inline-block;
+  font-family: var(--hand); font-weight: 700; font-size: 1.75rem; line-height: 1; color: var(--ink);
+  text-decoration: none; background: #fffdf3; padding: 0.35rem 0.9rem 0.25rem;
+  transform: rotate(-1.5deg); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3); margin: 0.2rem 0 0.5rem;
+}
+.cork-label::before {
+  content: ''; position: absolute; top: -9px; left: 50%; width: 64px; height: 18px; transform: translateX(-50%) rotate(2deg);
+  background: rgba(255, 248, 220, 0.55); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); backdrop-filter: blur(1px);
+}
+a.cork-label:hover { transform: rotate(0deg) scale(1.03); }
+.cork-row-title {
+  font-family: var(--hand); font-weight: 700; font-size: 1.2rem; color: rgba(43, 26, 14, 0.85); margin: 0.2rem 0 0;
+  text-shadow: 0 1px 0 rgba(255, 230, 190, 0.35);
+}
+.cork-row { display: grid; gap: 0.9rem; align-items: start; padding-top: 10px; }
+.cork-row-1 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 470px; }
+.cork-row-2 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
+
+/* Nota adhesiva */
+.sticky-note {
+  align-self: flex-end; margin-top: 0.6rem; display: flex; flex-direction: column; text-decoration: none;
+  font-family: var(--hand); font-weight: 600; font-size: 1.15rem; line-height: 1.15; color: var(--ink);
+  background: linear-gradient(180deg, #fff59a, #f7e264); padding: 0.55rem 0.8rem 0.6rem; min-width: 150px;
+  transform: rotate(2deg); box-shadow: 0 6px 10px -4px rgba(0, 0, 0, 0.45);
+}
+.sticky-note:hover { transform: rotate(0deg); }
+.sticky-more { font-size: 0.95rem; opacity: 0.7; }
+
+/* Fotos clavadas */
+.cork .card { gap: 0.4rem; }
+.cork .card-main {
+  position: relative; background: #fbfaf5; padding: 6px 6px 7px; gap: 0.15rem;
+  transform: rotate(var(--tilt, 0deg)); box-shadow: 0 7px 12px -4px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease; color: var(--ink);
+}
+.cork .card-main:hover { transform: rotate(0deg) scale(1.04); box-shadow: 0 12px 20px -6px rgba(0, 0, 0, 0.55); z-index: 3; }
+.cork .card-main:hover .cover { outline: none; }
+.cork .cover { border-radius: 1px; }
+.cork .card-title {
+  font-family: var(--hand); font-weight: 700; font-size: 1.05rem; line-height: 1.05; color: var(--ink); text-align: center; margin-top: 2px;
+}
+.cork .card-l .card-title { font-size: 1.2rem; }
+.cork .card-s .card-title { font-size: 0.95rem; -webkit-line-clamp: 1; }
+.cork .card-meta { color: #6d5644; text-align: center; font-size: 0.7rem; }
+.cork .card-reason { color: #8a4b12; text-align: center; }
+.cork .season-badge { background: rgba(43, 26, 14, 0.85); color: #fff; }
+/* Portada de relleno: en el corcho el título ya va escrito debajo, solo se deja el icono */
+.cork .cover-fallback { justify-content: center; align-items: center; color: #fff; }
+.cork .cover-fallback .cover-title { display: none; }
+.cork .cover-fallback .cover-icon { font-size: 2rem; }
+.cork .card-s .cover-fallback .cover-icon { font-size: 1.3rem; }
+.cork .grid-l2 { max-width: 900px; }
+
+.pin {
+  position: absolute; top: -9px; left: 50%; z-index: 2; width: 16px; height: 16px; border-radius: 50%;
+  transform: translateX(-50%); box-shadow: 2px 4px 4px rgba(0, 0, 0, 0.45);
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, var(--pin-light) 18%, var(--pin) 55%, var(--pin-dark));
+  display: none;
+}
+.cork .pin { display: block; }
+.card-s .pin { width: 12px; height: 12px; top: -7px; }
+.pin-red { --pin-light: #ff8a80; --pin: #d32f2f; --pin-dark: #6e0f0f; }
+.pin-blue { --pin-light: #90caf9; --pin: #1e66c0; --pin-dark: #0b2d5c; }
+.pin-green { --pin-light: #a5d6a7; --pin: #2e7d32; --pin-dark: #123d16; }
+.pin-yellow { --pin-light: #fff59d; --pin: #f2b705; --pin-dark: #7a5900; }
+
+/* Huecos libres: marcas de lápiz sobre el corcho */
+.cork .slot {
+  border: 2px dashed rgba(43, 26, 14, 0.4); border-radius: 3px; color: rgba(43, 26, 14, 0.75);
+  font-family: var(--hand); font-weight: 700; font-size: 1.1rem; line-height: 1.1;
+  background: rgba(255, 240, 215, 0.12);
+}
+.cork .cork-row-2 .slot { font-size: 1.6rem; }
+.cork .slot:hover:not(:disabled) { border-color: var(--ink); color: var(--ink); background: rgba(255, 240, 215, 0.25); }
+
+/* Botones bajo las fotos: tiras de papel */
+.cork .mini-btn { background: #fbfaf5; border: 0; color: var(--ink); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3); font-weight: 600; }
+.cork .mini-btn:hover:not(:disabled) { background: #fff; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35); }
+.cork .mini-good { color: #1c6b3a; }
+.cork .mini-btn:disabled { opacity: 0.55; }
+
+/* Vista de una categoría sobre el corcho */
+.cork.board { padding: 1.1rem 1.25rem 1.5rem; }
+.cork .board-head h1.cork-label { font-size: 2.1rem; }
+.cork .level { margin-bottom: 1.5rem; }
+.cork .level-1 { background: rgba(255, 245, 225, 0.14); border: 2px dashed rgba(43, 26, 14, 0.25); border-radius: 6px; }
+.cork .level-head h2 { font-family: var(--hand); font-size: 1.55rem; font-weight: 700; color: var(--ink); }
+.cork .level-hint, .cork .level-count { color: rgba(43, 26, 14, 0.75); font-family: var(--hand); font-size: 1.15rem; }
+.cork .empty { color: rgba(43, 26, 14, 0.7); font-family: var(--hand); font-size: 1.2rem; }
+.cork .link-btn { color: #1e4f9c; font-weight: 600; }
+.cork .grid { gap: 1.1rem 0.9rem; padding-top: 10px; }
+
+.form-item-actions { padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+.form-item-actions .mini-btn { flex: 0 1 auto; font-size: 0.85rem; padding: 0.4rem 0.8rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cork .card-main, .cork-label, .sticky-note { transition: none; }
+}
+
 /* ---------- Cuenta y búsqueda ---------- */
 .account-btn {
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2);

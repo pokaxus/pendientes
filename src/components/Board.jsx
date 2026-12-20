@@ -27,9 +27,10 @@ export default function Board({ category }) {
   const ab = abandonedOf(items, category);
 
   return (
-    <div className="board">
+    <div className="cork-frame">
+    <div className="cork board">
       <div className="board-head">
-        <h1>
+        <h1 className="cork-label">
           <span aria-hidden="true">{cat.icon}</span> {cat.label}
         </h1>
         <button type="button" className="btn btn-primary" onClick={() => open({ type: 'add', category })}>
@@ -96,6 +97,7 @@ export default function Board({ category }) {
           </div>
         )}
       </section>
+    </div>
     </div>
   );
 }

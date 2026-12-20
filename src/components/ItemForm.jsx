@@ -6,6 +6,7 @@ import { formatDate, fromDateInput, toDateInput } from '../lib/format.js';
 import Modal from './Modal.jsx';
 import Cover from './Cover.jsx';
 import MediaSearch from './MediaSearch.jsx';
+import { ActionButtons, useItemActions } from './ItemCard.jsx';
 import { fetchDetails, SOURCE_LABEL } from '../lib/media.js';
 
 const str = (v) => (v == null ? '' : String(v));
@@ -128,12 +129,14 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
     if (act((list) => deleteItem(list, item.id), 'Entrada eliminada')) onClose();
   }
 
+  const actions = useItemActions(item ?? { status: 'nueva' });
   const preview = { ...item, category, title: f.title || '…', coverUrl: f.coverUrl.trim(), season: f.season };
   const title = mode === 'add' ? `Añadir ${cat.singular}` : 'Editar entrada';
 
   return (
     <Modal title={title} onClose={onClose} wide>
       <form className="form" onSubmit={submit}>
+        {mode === 'edit' && <ActionButtons actions={actions} className="form-item-actions" />}
         {showSearch ? (
           <MediaSearch
             category={category}

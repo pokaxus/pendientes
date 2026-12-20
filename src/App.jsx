@@ -102,7 +102,7 @@ export default function App() {
 
       {['resumen', 'categoria'].includes(route.view) && (
         <nav className="cattabs" aria-label="Categorías">
-          <a href="#/" className={route.view === 'resumen' ? 'active' : ''}>Resumen</a>
+          <a href="#/" className={route.view === 'resumen' ? 'active' : ''}>Todas</a>
           {CATEGORIES.map((c) => (
             <a key={c.id} href={`#/c/${c.id}`} className={route.category === c.id ? 'active' : ''}>
               <span aria-hidden="true">{c.icon}</span> {c.label}
@@ -111,7 +111,7 @@ export default function App() {
         </nav>
       )}
 
-      <main className="content">
+      <main className={`content content-${route.view}`}>
         {route.view === 'resumen' && <Summary />}
         {route.view === 'categoria' && <Board category={route.category} />}
         {route.view === 'historial' && <History />}
