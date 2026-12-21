@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   createItem,
   moveItem,
+  swapIntoLevel2,
   completeItem,
   abandonItem,
   updateItem,
@@ -82,6 +83,21 @@ describe('movimientos', () => {
     let items = fill(2, 5);
     items = add(items, 'X', 3);
     expect(() => moveItem(items, byTitle(items, 'X').id, 2)).toThrow(/nivel 2 está lleno/);
+  });
+
+  it('reemplaza una del nivel 2 por una del 3 y ocupa su mismo hueco', () => {
+    const items = add(fill(2, 5), 'X', 3);
+    const after = swapIntoLevel2(items, byTitle(items, 'X').id, byTitle(items, 'P2').id);
+    expect(inLevel(after, 'peliculas', 2).map((i) => i.title)).toEqual(['P0', 'P1', 'X', 'P3', 'P4']);
+    expect(inLevel(after, 'peliculas', 3).map((i) => i.title)).toEqual(['P2']);
+  });
+
+  it('no reemplaza entre categorías ni lo que no está en el nivel 2', () => {
+    let items = add(fill(2, 1, 'libros'), 'X', 3);
+    items = add(items, 'Y', 3);
+    const x = byTitle(items, 'X').id;
+    expect(() => swapIntoLevel2(items, x, byTitle(items, 'P0').id)).toThrow(/nivel 2/);
+    expect(() => swapIntoLevel2(items, x, byTitle(items, 'Y').id)).toThrow(/nivel 2/);
   });
 });
 

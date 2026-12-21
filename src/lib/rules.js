@@ -204,6 +204,20 @@ export function moveItem(items, id, toLevel) {
   });
 }
 
+// Sube una entrada del nivel 3 al 2 en el hueco de otra, que baja al nivel 3.
+export function swapIntoLevel2(items, id, outId) {
+  const item = findItem(items, id);
+  const out = findItem(items, outId);
+  if (item.status !== 'pendiente' || item.level !== 3) {
+    throw new RuleError('Solo se puede reemplazar con algo del nivel 3.');
+  }
+  if (out.status !== 'pendiente' || out.level !== 2 || out.category !== item.category) {
+    throw new RuleError('Lo que se reemplaza tiene que estar en el nivel 2.');
+  }
+  const swapped = moveItem(moveItem(items, outId, 3), id, 2);
+  return replaceItem(swapped, { ...findItem(swapped, id), order: out.order });
+}
+
 function assertInLevel1(item) {
   if (item.status !== 'pendiente' || item.level !== 1) {
     throw new RuleError('Solo se puede completar o abandonar lo que está en el nivel 1.');

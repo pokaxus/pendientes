@@ -7,6 +7,7 @@ import {
   inLevel,
   moveItem,
   seriesKey,
+  swapIntoLevel2,
   updateItem,
 } from '../lib/rules.js';
 import { fetchDetails } from '../lib/media.js';
@@ -160,6 +161,42 @@ export function PromoteDialog({ category, onClose }) {
       ) : (
         <p className="empty">El nivel 2 está vacío.</p>
       )}
+    </Modal>
+  );
+}
+
+// Nivel 2 lleno: elegir cuál baja al nivel 3 para dejar su hueco a `item`
+export function ReplaceDialog({ item, onClose }) {
+  const { items, act } = useApp();
+  const l2 = inLevel(items, item.category, 2);
+
+  const replace = (out) => {
+    const msg = `Subida al nivel 2 · ${displayTitle(out)} baja al 3`;
+    if (act((list) => swapIntoLevel2(list, item.id, out.id), msg)) onClose();
+  };
+
+  return (
+    <Modal title={`Subir ${displayTitle(item)} al nivel 2`} onClose={onClose}>
+      <div className="form">
+        <p>El nivel 2 está lleno. ¿Cuál quieres reemplazar? Bajará al nivel 3.</p>
+        <ul className="pick-list">
+          {l2.map((i) => (
+            <li key={i.id}>
+              <button type="button" onClick={() => replace(i)}>
+                <Cover item={i} className="cover-thumb" />
+                <span>
+                  <strong>{displayTitle(i)}</strong>
+                  <span className="muted small">{itemMeta(i)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="form-actions">
+          <span className="spacer" />
+          <button type="button" className="btn" onClick={onClose}>Cancelar</button>
+        </div>
+      </div>
     </Modal>
   );
 }

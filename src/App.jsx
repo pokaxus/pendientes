@@ -8,7 +8,7 @@ import Summary from './components/Summary.jsx';
 import History from './components/History.jsx';
 import PrintView from './components/PrintView.jsx';
 import ItemForm from './components/ItemForm.jsx';
-import { CompleteDialog, AbandonDialog, PromoteDialog } from './components/ActionDialogs.jsx';
+import { CompleteDialog, AbandonDialog, PromoteDialog, ReplaceDialog } from './components/ActionDialogs.jsx';
 import AccountDialog from './components/AccountDialog.jsx';
 import { useSession } from './lib/supabase.js';
 import { useSync } from './lib/sync.js';
@@ -138,6 +138,7 @@ export default function App() {
       {modal?.type === 'complete' && item && <CompleteDialog item={item} onClose={close} />}
       {modal?.type === 'abandon' && item && <AbandonDialog item={item} onClose={close} />}
       {modal?.type === 'promote' && <PromoteDialog category={modal.category} onClose={close} />}
+      {modal?.type === 'replace' && item && <ReplaceDialog item={item} onClose={close} />}
       {modal?.type === 'account' && (
         <AccountDialog session={session} onClose={close}>
           <div className="sync-box">

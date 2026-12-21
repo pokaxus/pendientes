@@ -28,7 +28,11 @@ export function useItemActions(item) {
       ];
     case 3:
       return [
-        { label: '↑ Nivel 2', run: move(2, 'Subida al nivel 2'), disabled: !room(2), why: 'El nivel 2 está lleno' },
+        {
+          label: '↑ Nivel 2',
+          // Con el nivel 2 lleno se elige a cuál reemplazar
+          run: room(2) ? move(2, 'Subida al nivel 2') : () => open({ type: 'replace', id: item.id }),
+        },
       ];
     default:
       return [];
