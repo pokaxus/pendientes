@@ -111,6 +111,9 @@ export default function History() {
     return [...map].sort((a, b) => collator.compare(a[1], b[1]));
   }, [items, category]);
 
+  // Categoría en la que se añade algo ya visto desde aquí: la filtrada o películas
+  const doneCategory = category === 'todas' ? 'peliculas' : category;
+
   const pendingFill = items.filter(needsGenres);
 
   // Trae géneros y nota de las entradas ya vinculadas a TMDB, Open Library o Google Books
@@ -190,6 +193,13 @@ export default function History() {
       <div className="board-head">
         <h1>Historial</h1>
         <div className="head-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => open({ type: 'add', category: doneCategory, level: 'hecha' })}
+          >
+            + Añadir {CATEGORY_BY_ID[doneCategory].singular} ya {doneCategory === 'peliculas' || doneCategory === 'series' ? 'vista' : 'terminado'}
+          </button>
           <button type="button" className="btn" onClick={exportJson}>Exportar copia</button>
           <button type="button" className="btn" onClick={() => fileRef.current?.click()}>Importar</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={importJson} />

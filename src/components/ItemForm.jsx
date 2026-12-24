@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { CATEGORY_BY_ID, DETAIL_FIELDS, LEVELS, STATUS_LABEL } from '../lib/constants.js';
-import { createItem, deleteItem, hasRoom, updateItem } from '../lib/rules.js';
+import { CATEGORY_BY_ID, DETAIL_FIELDS, DONE_LABEL, LEVELS, STATUS_LABEL } from '../lib/constants.js';
+import { createCompletedItem, createItem, deleteItem, hasRoom, updateItem } from '../lib/rules.js';
 import { formatDate, fromDateInput, toDateInput } from '../lib/format.js';
 import Modal from './Modal.jsx';
 import Cover from './Cover.jsx';
@@ -73,7 +73,7 @@ function initialState(item, category) {
     notes: item?.notes ?? '',
     reason: item?.reason ?? '',
     addedAt: toDateInput(item?.addedAt),
-    completedAt: toDateInput(item?.completedAt),
+    completedAt: toDateInput(item ? item.completedAt : new Date()),
     abandonedAt: toDateInput(item?.abandonedAt),
   };
 }
@@ -84,7 +84,9 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
   const cat = CATEGORY_BY_ID[category];
   const room2 = hasRoom(items, category, 2);
   const [f, setF] = useState(() => initialState(item, category));
+  // 2, 3 o 'hecha' (ya vista: directa al historial)
   const [level, setLevel] = useState(defaultLevel ?? (room2 ? 2 : 3));
+  const addingDone = mode === 'add' && level === 'hecha';
 
   const [busy, setBusy] = useState(false);
   const [fetchError, setFetchError] = useState('');
@@ -157,7 +159,20 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
       externalId: f.externalId,
     };
     let ok;
-    if (mode === 'add') {
+    if (addingDone) {
+      ok = act(
+        (list) =>
+          createCompletedItem(list, {
+            ...base,
+            category,
+            rating: f.rating,
+            notes: f.notes,
+            addedAt: fromDateInput(f.addedAt),
+            completedAt: fromDateInput(f.completedAt),
+          }),
+        'Guardada en el historial 🎉',
+      );
+    } else if (mode === 'add') {
       ok = act(
         (list) => createItem(list, { ...base, category, addedAt: fromDateInput(f.addedAt) }, level),
         `Añadida al nivel ${level}`,
@@ -346,7 +361,7 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
 
             {mode === 'add' && (
               <fieldset className="field">
-                <legend>¿En qué nivel entra?</legend>
+                <legend>¿Dónde entra?</legend>
                 <div className="radio-row">
                   <label className={!room2 ? 'disabled' : ''}>
                     <input type="radio" name="level" checked={level === 2} disabled={!room2} onChange={() => setLevel(2)} />
@@ -357,6 +372,10 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
                     <input type="radio" name="level" checked={level === 3} onChange={() => setLevel(3)} />
                     Nivel 3 · {LEVELS[3].hint}
                   </label>
+                  <label>
+                    <input type="radio" name="level" checked={level === 'hecha'} onChange={() => setLevel('hecha')} />
+                    {DONE_LABEL[category]} · Al historial
+                  </label>
                 </div>
               </fieldset>
             )}
@@ -366,7 +385,7 @@ export default function ItemForm({ mode, item, category: catProp, defaultLevel, 
               <input type="date" value={f.addedAt} onChange={set('addedAt')} />
             </label>
 
-            {item?.status === 'completada' && (
+            {(addingDone || item?.status === 'completada') && (
               <>
                 <div className="field-row">
                   <label className="field">

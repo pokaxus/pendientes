@@ -15,6 +15,14 @@ export const LEVELS = {
   3: { name: 'Nivel 3', hint: 'Resto de pendientes' },
 };
 
+// Opción de añadir algo ya terminado que no estaba apuntado
+export const DONE_LABEL = {
+  peliculas: 'Ya la he visto',
+  series: 'Ya la he visto',
+  videojuegos: 'Ya lo he jugado',
+  libros: 'Ya lo he leído',
+};
+
 export const STATUS_LABEL = {
   pendiente: 'Pendiente',
   completada: 'Completada',

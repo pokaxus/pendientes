@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  createCompletedItem,
   createItem,
   moveItem,
   swapIntoLevel2,
@@ -48,6 +49,29 @@ describe('alta de candidatos', () => {
     let items = fill(2, 5, 'peliculas');
     items = createItem(items, { category: 'libros', title: 'L' }, 2);
     expect(inLevel(items, 'libros', 2)).toHaveLength(1);
+  });
+});
+
+describe('alta de algo ya visto', () => {
+  const seen = (items, extra = {}) =>
+    createCompletedItem(items, { category: 'peliculas', title: 'Vista', rating: '85', ...extra });
+
+  it('va directa al historial aunque los niveles estén llenos', () => {
+    const items = seen(fill(2, 5), { notes: ' Muy buena ', completedAt: '2026-12-01T12:00:00.000Z' });
+    expect(byTitle(items, 'Vista')).toMatchObject({
+      status: 'completada',
+      level: null,
+      rating: 85,
+      notes: 'Muy buena',
+      completedAt: '2026-12-01T12:00:00.000Z',
+    });
+    expect(inLevel(items, 'peliculas', 2)).toHaveLength(5);
+  });
+
+  it('exige título y valoración, y pone la fecha de hoy si falta', () => {
+    expect(() => seen([], { title: ' ' })).toThrow(/título/);
+    expect(() => seen([], { rating: '' })).toThrow(/valoración/);
+    expect(seen([])[0].completedAt).toBeTruthy();
   });
 });
 

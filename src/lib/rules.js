@@ -143,15 +143,11 @@ function fullMessage(level) {
 
 // ---------- Acciones ----------
 
-// Añade un candidato nuevo. Solo puede entrar en el nivel 2 o 3.
-export function createItem(items, draft, level) {
+// Entrada nueva con los datos del formulario ya limpios
+function newItem(draft, state) {
   if (!CATEGORY_BY_ID[draft.category]) throw new RuleError('Categoría desconocida.');
-  if (level !== 2 && level !== 3) {
-    throw new RuleError('Los nuevos candidatos entran en el nivel 2 o en el 3.');
-  }
-  if (!hasRoom(items, draft.category, level)) throw new RuleError(fullMessage(level));
   const t = nowIso();
-  const item = {
+  return {
     id: newId(),
     category: draft.category,
     title: cleanTitle(draft.title),
@@ -162,8 +158,8 @@ export function createItem(items, draft, level) {
     source: draft.source ?? null,
     externalId: draft.externalId ?? null,
     status: 'pendiente',
-    level,
-    order: nextOrder(items, draft.category, level),
+    level: null,
+    order: 0,
     rating: null,
     notes: '',
     reason: '',
@@ -172,7 +168,29 @@ export function createItem(items, draft, level) {
     updatedAt: t,
     completedAt: null,
     abandonedAt: null,
+    ...state,
   };
+}
+
+// Añade un candidato nuevo. Solo puede entrar en el nivel 2 o 3.
+export function createItem(items, draft, level) {
+  if (!CATEGORY_BY_ID[draft.category]) throw new RuleError('Categoría desconocida.');
+  if (level !== 2 && level !== 3) {
+    throw new RuleError('Los nuevos candidatos entran en el nivel 2 o en el 3.');
+  }
+  if (!hasRoom(items, draft.category, level)) throw new RuleError(fullMessage(level));
+  return [...items, newItem(draft, { level, order: nextOrder(items, draft.category, level) })];
+}
+
+// Añade algo ya visto que no estaba apuntado: va directo al historial como
+// completado, sin pasar por los niveles ni ocupar hueco.
+export function createCompletedItem(items, draft) {
+  const item = newItem(draft, {
+    status: 'completada',
+    rating: cleanRating(draft.rating),
+    notes: cleanText(draft.notes),
+    completedAt: draft.completedAt || nowIso(),
+  });
   return [...items, item];
 }
 
